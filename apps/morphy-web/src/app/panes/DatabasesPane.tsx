@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { fetchDatabases, openDatabaseFile, removeDatabase } from '../../api/client';
-import type { DatabaseListResponse, DatabaseResponse } from '../../api/types';
+import type { DatabaseList, DatabaseResponse, ServerDatabases } from '../../api/types';
+import { getOriginServer, useServers } from '../../api/servers';
 import { desktop } from '../desktop';
 import { useDocuments } from '../documentsStore';
 
@@ -16,12 +17,13 @@ function messageOf(err: unknown): string {
 }
 
 /**
- * The databases morphy-server serves: those of its configuration, then the files opened by their
- * path, most recent first (only a server on the user's own machine opens files). Clicking one
- * opens it.
+ * The databases of every server (see servers.ts), server by server: those of its configuration,
+ * then the files opened by their path, most recent first (only a server on the user's own machine
+ * opens files). Clicking one opens it.
  */
 export function DatabasesPane() {
-  const [list, setList] = useState<DatabaseListResponse | null>(null);
+  const servers = useServers();
+  const [list, setList] = useState<DatabaseList | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(() => {
@@ -33,10 +35,8 @@ export function DatabasesPane() {
       .catch((err: unknown) => setError(messageOf(err)));
   }, []);
 
-  useEffect(reload, [reload]);
-
-  const configured = list?.databases.filter((db) => db.source !== 'file') ?? [];
-  const files = list?.databases.filter((db) => db.source === 'file') ?? [];
+  // Again when servers are added or removed
+  useEffect(reload, [reload, servers]);
 
   const forget = (db: DatabaseResponse) => {
     removeDatabase(db.id)
@@ -49,16 +49,49 @@ export function DatabasesPane() {
       <h1>All Databases</h1>
       {error && <p className="pane-error">{error}</p>}
       {!list && !error && <p className="pane-muted">Loading…</p>}
-      {list && configured.length === 0 && <p className="pane-muted">No databases are configured.</p>}
+      {list?.servers.map((s) => (
+        <ServerSection key={s.server.id} databases={s} titled={list.servers.length > 1} onChanged={reload} onForget={forget} />
+      ))}
+    </div>
+  );
+}
+
+function ServerSection({
+  databases,
+  titled,
+  onChanged,
+  onForget,
+}: {
+  databases: ServerDatabases;
+  /** Whether it's one of several, shown under the server's name */
+  titled: boolean;
+  onChanged: () => void;
+  onForget: (db: DatabaseResponse) => void;
+}) {
+  const { server, error, canOpenFiles } = databases;
+  const configured = databases.databases.filter((db) => db.source !== 'file');
+  const files = databases.databases.filter((db) => db.source === 'file');
+  return (
+    <section className="server-section">
+      {titled && (
+        <h2>
+          {server.name} <span className="server-id">{server.id}</span>
+        </h2>
+      )}
+      {error ? (
+        <p className="pane-error">{error.serverMessage ?? error.message}</p>
+      ) : (
+        configured.length === 0 && <p className="pane-muted">No databases are configured.</p>
+      )}
       {configured.length > 0 && <DatabaseTable databases={configured} />}
-      {list?.canOpenFiles && (
+      {canOpenFiles && (
         <>
-          <h2>Recent files</h2>
-          <OpenFileForm onOpened={reload} />
-          {files.length > 0 && <DatabaseTable databases={files} onForget={forget} />}
+          <h3>Recent files</h3>
+          <OpenFileForm serverId={server.id} onOpened={onChanged} />
+          {files.length > 0 && <DatabaseTable databases={files} onForget={onForget} />}
         </>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -118,7 +151,7 @@ function DatabaseTable({
  * Opens a database file by the path typed in (or, in the desktop app, chosen in a file dialog), and
  * then the database itself.
  */
-function OpenFileForm({ onOpened }: { onOpened: () => void }) {
+function OpenFileForm({ serverId, onOpened }: { serverId: string; onOpened: () => void }) {
   const { dispatch } = useDocuments();
   const [path, setPath] = useState('');
   const [readOnly, setReadOnly] = useState(false);
@@ -127,7 +160,7 @@ function OpenFileForm({ onOpened }: { onOpened: () => void }) {
 
   const open = (path: string) => {
     setOpening(true);
-    openDatabaseFile(path, readOnly)
+    openDatabaseFile(serverId, path, readOnly)
       .then((db) => {
         setPath('');
         setError(null);
@@ -143,8 +176,8 @@ function OpenFileForm({ onOpened }: { onOpened: () => void }) {
     if (path.trim()) open(path.trim());
   };
 
-  // In the desktop app, the file can be chosen in the usual file dialog
-  const api = desktop();
+  // In the desktop app, a file of its own server can be chosen in the usual file dialog
+  const api = serverId === getOriginServer().id ? desktop() : undefined;
   const browse = api
     ? () => {
         api

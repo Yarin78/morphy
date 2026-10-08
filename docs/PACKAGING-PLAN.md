@@ -162,7 +162,7 @@ As built, it differs from the above in a few ways:
 Done when the `.dmg` installs, runs with no Java on the machine, creates "My Games", and saves and searches games
 there, with multi-threaded Stockfish working.
 
-### Phase 3: Multi-server frontend
+### Phase 3: Multi-server frontend (done)
 
 All HTTP already goes through `apps/morphy-web/src/api/client.ts`, which helps. Database ids appear in ~45 files, in
 UI state and in what's persisted (`DocumentsProvider`, `drafts`, the navigator, saved searches).
@@ -178,6 +178,17 @@ UI state and in what's persisted (`DocumentsProvider`, `drafts`, the navigator, 
 - Save/copy dialog: lists the writable databases of every server.
 - Logs pane: polls `/api/logs` of each server, and entries are tagged with their server.
 - Settings → Servers: add a server (name and URL), remove one, sign in or out.
+
+As built:
+
+- A server says which it is (`GET /api/server`: `morphy`, or `local` in the local profile); the web app asks its
+  origin before it renders, and an added server when it's added, which takes the id the server gives itself.
+- The servers are kept in localStorage, added by URL and an optional access token (Settings → Servers). Pairing and
+  login come in phases 4 and 6.
+- The rest of the app was left as it was: the API client qualifies every id in the answers and routes every call by
+  the ref, and the lists of databases and indexes are fetched again when the servers change. Kept state with plain
+  ids (open documents, drafts, the picked index) is read as the origin's.
+- Unanswered calls to an added server are warnings in the logs, not errors: it may just not be running.
 
 Done when, in dev, two backends (8080 as `local`, 8081 as `morphy`) appear side by side, a game is copied from one to
 the other, and a stopped backend only greys out its own databases.

@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import type { DockviewApi } from 'dockview-react';
 import { TbAdjustments } from 'react-icons/tb';
 import { fetchDatabases } from '../api/client';
+import { useServers } from '../api/servers';
 import type { DatabaseResponse } from '../api/types';
 import { useDatabaseSearch } from '../search/useDatabaseSearch';
 import { closeDocuments } from './closeDocuments';
@@ -40,11 +41,12 @@ export function DatabaseDocument({
   const search = useDatabaseSearch(doc.databaseId);
 
   const [database, setDatabase] = useState<DatabaseResponse | null>(null);
+  const servers = useServers();
   useEffect(() => {
     fetchDatabases()
       .then((res) => setDatabase(res.databases.find((db) => db.id === doc.databaseId) ?? null))
       .catch(() => {});
-  }, [doc.databaseId]);
+  }, [doc.databaseId, servers]);
 
   const gamePreview = useGamePreview(doc.databaseId, search);
   const databaseView: DatabaseView = {

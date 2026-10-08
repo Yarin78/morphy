@@ -52,7 +52,7 @@ function buildRows(calls: readonly ApiCall[], serverEntries: readonly ServerLogE
     }),
     ...serverEntries
       .filter((e) => !e.requestId || !callIds.has(e.requestId))
-      .map((entry): Row => ({ kind: 'server', key: `s${entry.seq}`, time: entry.time, level: entry.level, entry })),
+      .map((entry): Row => ({ kind: 'server', key: `s${entry.server}:${entry.seq}`, time: entry.time, level: entry.level, entry })),
   ];
   return rows.sort((a, b) => b.time.localeCompare(a.time));
 }
@@ -90,7 +90,7 @@ function asText(rows: Row[]): string {
       }
     } else {
       const e = row.entry;
-      lines.push(`${e.time} ${e.level} [service] ${e.logger}: ${e.message}`);
+      lines.push(`${e.time} ${e.level} [${e.server}] ${e.logger}: ${e.message}`);
       if (e.stackTrace) lines.push(...e.stackTrace.trimEnd().split('\n').map((l) => `    ${l}`));
     }
   }
@@ -221,7 +221,9 @@ export function LogsPane() {
                   <span className="log-toggle">{e.stackTrace ? (open ? '▾' : '▸') : ''}</span>
                   <span className="log-time">{clockTime(e.time)}</span>
                   <LevelBadge level={e.level} />
-                  <span className="log-source">service</span>
+                  <span className="log-source" title="The server that logged it">
+                    {e.server}
+                  </span>
                   <span className="log-logger" title={e.logger}>
                     {shortLogger(e.logger)}
                   </span>
@@ -266,7 +268,7 @@ export function LogsPane() {
                   )}
                   {events.length > 0 && <div className="log-detail-label">Logged by the service</div>}
                   {events.map((e) => (
-                    <ServerEvent key={e.seq} entry={e} />
+                    <ServerEvent key={`${e.server}:${e.seq}`} entry={e} />
                   ))}
                 </div>
               )}

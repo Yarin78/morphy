@@ -25,6 +25,7 @@ import {
   setSearchSettings,
   useSettings,
 } from './settings';
+import { ServersSettings } from './ServersSettings';
 import { closeSettings, openSettings, type SettingsTab, useSettingsTab } from './settingsDialogStore';
 
 const TABS: { id: SettingsTab; label: string }[] = [
@@ -33,6 +34,7 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'notation', label: 'Notation' },
   { id: 'search', label: 'Search' },
   { id: 'engine', label: 'Engine' },
+  { id: 'servers', label: 'Servers' },
 ];
 
 const LAST_MOVE_STYLES: { id: LastMoveStyle; label: string }[] = [
@@ -345,6 +347,7 @@ export function SettingsDialog() {
             {tab === 'notation' && <NotationTab />}
             {tab === 'search' && <SearchTab />}
             {tab === 'engine' && <EngineTab />}
+            {tab === 'servers' && <ServersSettings />}
           </div>
           <div className="dialog-buttons">
             {reset && (

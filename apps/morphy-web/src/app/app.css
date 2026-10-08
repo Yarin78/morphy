@@ -352,6 +352,23 @@ html {
   font-size: 12px;
 }
 
+.server-section + .server-section {
+  margin-top: 28px;
+}
+
+.server-id {
+  margin-left: 6px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  font-weight: normal;
+  color: #999;
+}
+
+.pane-page h3 {
+  font-size: 14px;
+  margin: 18px 0 6px;
+}
+
 .database-forget {
   width: 1px;
 }
@@ -1591,6 +1608,60 @@ html {
   display: flex;
   flex-direction: column;
   padding: 18px 22px;
+}
+
+.server-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 16px;
+}
+
+.server-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.server-list-name {
+  font-weight: 600;
+}
+
+.server-list-url {
+  flex: 1;
+  color: #888;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.server-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.server-add h3 {
+  flex-basis: 100%;
+  font-size: 13px;
+  margin: 0;
+}
+
+.server-add input {
+  flex: 1 1 220px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #d6d0c6;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.server-add .pane-error,
+.server-add .settings-note {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .settings-rows {

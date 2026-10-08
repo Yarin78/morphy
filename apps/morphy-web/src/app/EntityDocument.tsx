@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import type { DockviewApi } from 'dockview-react';
 import { TbAdjustments } from 'react-icons/tb';
 import { fetchDatabases, fetchEntity } from '../api/client';
+import { useServers } from '../api/servers';
 import type { DatabaseResponse } from '../api/types';
 import { entityLabel } from '../search/columns';
 import { ENTITY_ID_FIELDS, SEARCH_KIND_SINGULAR } from '../search/queries';
@@ -90,11 +91,12 @@ function EntityCommands({
   const singular = SEARCH_KIND_SINGULAR[doc.entityKind];
 
   const [database, setDatabase] = useState<DatabaseResponse | null>(null);
+  const servers = useServers();
   useEffect(() => {
     fetchDatabases()
       .then((res) => setDatabase(res.databases.find((db) => db.id === doc.databaseId) ?? null))
       .catch(() => {});
-  }, [doc.databaseId]);
+  }, [doc.databaseId, servers]);
 
   const openDatabase = () => {
     const open = state.documents.find((d) => d.kind === 'database' && d.databaseId === doc.databaseId);

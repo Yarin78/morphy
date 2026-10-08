@@ -30,7 +30,7 @@ mvn test                   # Run tests
 The server on the user's own machine, which the desktop app runs and the web app can use as a companion (`application-local.properties`, `se.yarin.morphy.server.local`):
 - **Home** (`app.home`, default `~/Library/Application Support/Morphy`, `AppHome`): `databases.json` (created on first start with one empty database, "My Games"), `position-indexes.json`, `recent-files.json`, `access-token`, `logs/`, and `run/` (a lock, so only one server uses a home at a time, and `server.json` with the `port`, `pid` and `url` of the running server, removed when it stops). Relative database paths are relative to the home
 - **Listens** on 127.0.0.1, port 47470 by default; `--server.port=0` takes any free port, which `run/server.json` tells
-- **Access token** (`LocalAccess`, `LocalAccessFilter`): `app.local.token` if given (the desktop app makes one per start), otherwise the home's `access-token`. Every request but `/api/health` and CORS preflights needs it: as `Authorization: Bearer`, or as the cookie `morphy_token_<port>`, which a page's URL with `?token=` sets (redirecting to itself without it). The Host header must be 127.0.0.1, localhost or [::1] on the server's port (against DNS rebinding). The server logs the URL to open it at
+- **Access token** (`LocalAccess`, `LocalAccessFilter`): `app.local.token` if given, otherwise the home's `access-token`. Every request but `/api/health` and CORS preflights needs it: as `Authorization: Bearer`, or as the cookie `morphy_token_<port>`, which a page's URL with `?token=` sets (redirecting to itself without it). The Host header must be 127.0.0.1, localhost or [::1] on the server's port (against DNS rebinding). The server logs the URL to open it at
 - **Opened files**: `POST /api/databases/open` opens database files by their path (`app.databases.open-files`)
 - **Web app**: a jar built with the `with-ui` Maven profile (`mvn package -pl morphy-server -am -Pwith-ui`, after `npm install` in `apps/`) serves the web app from `static/`
 
@@ -87,4 +87,5 @@ Every request may send `X-Request-Id` and `X-Session-Id`; `RequestIdFilter` puts
 
 ### Metadata
 - `GET /api/health` - Health check
+- `GET /api/server` - Which server this is: its `id` (`app.server.id`; `morphy`, or `local` in the local profile), which the web app qualifies the ids of its databases and indexes with (`local/my-games`), and its `name`
 - `GET /api/filters/{entity-type}` - Available filter fields per entity type

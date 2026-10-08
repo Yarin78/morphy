@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { openDatabaseFile } from '../api/client';
+import { getOriginServer } from '../api/servers';
 import { useDocuments } from './documentsStore';
 import { showError } from './errorStore';
 
@@ -35,7 +36,8 @@ export function useDesktopOpenFiles() {
     const api = desktop();
     if (!api) return;
     return api.onOpenDatabasePath((path) => {
-      openDatabaseFile(path, false)
+      // The desktop app's own server is the one it came from
+      openDatabaseFile(getOriginServer().id, path, false)
         .then((db) => dispatch({ type: 'openDatabase', databaseId: db.id, name: db.displayName }))
         .catch((err: unknown) => showError(`Opening ${path} failed`, err));
     });

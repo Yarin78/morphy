@@ -13,9 +13,15 @@
  */
 
 import type { AnnotationDto } from 'game-view';
+import type { ApiError } from './client';
+import type { Server } from './servers';
 
 export interface DatabaseResponse {
+  /** Its ref: its server's id and its id there, e.g. 'local/my-games' (see servers.ts) */
   id: string;
+  /** The server it's on */
+  serverId: string;
+  serverName: string;
   displayName: string;
   path: string;
   /** A read-only database can be searched, but games can't be saved to it */
@@ -32,6 +38,7 @@ export interface DatabaseResponse {
  * filter) by the positions they reached, to search a board's position in.
  */
 export interface PositionIndexResponse {
+  /** Its ref: its server's id and its id there */
   id: string;
   /** A short name, as its pill shows it */
   name: string;
@@ -48,10 +55,21 @@ export interface PositionIndexResponse {
   builtAt?: string;
 }
 
-export interface DatabaseListResponse {
+/** The databases of one server */
+export interface ServerDatabases {
+  server: Server;
   databases: DatabaseResponse[];
   /** Whether the server opens database files by their path (one on the user's own machine) */
   canOpenFiles: boolean;
+  /** Why its databases couldn't be fetched, if they couldn't */
+  error: ApiError | null;
+}
+
+/** The databases of every server */
+export interface DatabaseList {
+  /** All of them, in the order of the servers */
+  databases: DatabaseResponse[];
+  servers: ServerDatabases[];
 }
 
 export interface SortFieldOption {

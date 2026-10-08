@@ -1,5 +1,6 @@
 import type { GameTree, TreeSnapshot } from 'game-view';
 import { showError } from './errorStore';
+import { legacyRef } from '../api/servers';
 
 // The unsaved changes of each board, kept in localStorage so that a reload or a crash doesn't
 // lose them: the board puts them back when it opens again. A draft is kept while its board has
@@ -46,7 +47,9 @@ export function fingerprint(text: string): string {
 export function loadDraft(boardId: string): Draft | null {
   try {
     const raw = localStorage.getItem(KEY_PREFIX + boardId);
-    return raw ? (JSON.parse(raw) as Draft) : null;
+    if (!raw) return null;
+    const draft = JSON.parse(raw) as Draft;
+    return draft.databaseId ? { ...draft, databaseId: legacyRef(draft.databaseId) } : draft;
   } catch {
     return null;
   }

@@ -68,8 +68,9 @@ export default defineConfig({
   server: {
     headers: CROSS_ORIGIN_ISOLATION,
     proxy: {
+      // The server the app came from; MORPHY_API points it at another than the default one
       '/api': {
-        target: 'http://localhost:8080',
+        target: process.env.MORPHY_API ?? 'http://localhost:8080',
         changeOrigin: true,
       },
     },

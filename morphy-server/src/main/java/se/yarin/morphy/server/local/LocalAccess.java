@@ -22,10 +22,9 @@ import org.springframework.stereotype.Component;
  * 127.0.0.1 can still be reached by any program on the machine, and by any web page the user
  * visits, so every request must carry it (see {@link LocalAccessFilter}).
  *
- * <p>The token is {@code app.local.token} when it's given, as the desktop app does, which makes a
- * new one every time it starts the server. Otherwise it's kept in the home's {@code access-token}
- * file, readable only by the user, so that it stays the same across restarts (pairing a browser
- * with the server is then done once).
+ * <p>The token is {@code app.local.token} when it's given. Otherwise it's kept in the home's {@code
+ * access-token} file, readable only by the user, so that it stays the same across restarts
+ * (pairing a browser with the server is then done once).
  */
 @Component
 @ConditionalOnProperty("app.local.enabled")
