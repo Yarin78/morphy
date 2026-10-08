@@ -20,6 +20,11 @@ export interface DatabaseResponse {
   path: string;
   /** A read-only database can be searched, but games can't be saved to it */
   readOnly: boolean;
+  /**
+   * Where the server has it from: its configuration (the user's databases), or a file opened by
+   * its path, whose id follows from the path
+   */
+  source: 'config' | 'file';
 }
 
 /**
@@ -45,6 +50,8 @@ export interface PositionIndexResponse {
 
 export interface DatabaseListResponse {
   databases: DatabaseResponse[];
+  /** Whether the server opens database files by their path (one on the user's own machine) */
+  canOpenFiles: boolean;
 }
 
 export interface SortFieldOption {

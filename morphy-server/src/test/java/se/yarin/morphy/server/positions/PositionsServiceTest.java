@@ -30,6 +30,7 @@ import se.yarin.morphy.positions.DatabaseIdentity;
 import se.yarin.morphy.positions.IndexFiles;
 import se.yarin.morphy.positions.PositionIndexBuilder;
 import se.yarin.morphy.server.databases.DatabaseService;
+import se.yarin.morphy.server.local.AppHome;
 
 /**
  * Position indexes of the sample v2 database, defined in a file as the service reads them: built
@@ -100,7 +101,7 @@ class PositionsServiceTest {
       grownGames = half;
     }
 
-    databases = new DatabaseService();
+    databases = new DatabaseService(new AppHome(""));
     databases.registerDatabase("wch2", "World Championships", file.getPath());
     databases.getDatabaseConfig("wch2").setReadOnly(true);
     databases.registerDatabase("copy", "Copy", copy.resolve(file.getName()).toString());

@@ -1,5 +1,6 @@
 import type {
   DatabaseListResponse,
+  DatabaseResponse,
   DebugSearchResponse,
   FilterOptionsResponse,
   GameDto,
@@ -46,7 +47,7 @@ function serverMessageOf(text: string): string | null {
  * Makes an API call, with the ids that tie it to the service's log events, and records it in the
  * logs, whether it succeeds or not.
  */
-async function call<T>(method: 'GET' | 'POST' | 'PUT', url: string, what: string, body?: unknown): Promise<T> {
+async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, what: string, body?: unknown): Promise<T> {
   const requestId = newRequestId();
   const started = performance.now();
   callStarted({ requestId, time: new Date().toISOString(), method, url, what });
@@ -73,7 +74,7 @@ async function call<T>(method: 'GET' | 'POST' | 'PUT', url: string, what: string
     throw new ApiError(res.status, what, serverMessageOf(text), requestId);
   }
   callFinished(requestId, res.status, duration);
-  return res.json();
+  return res.status === 204 ? (undefined as T) : res.json();
 }
 
 function getJson<T>(url: string, what: string): Promise<T> {
@@ -100,6 +101,22 @@ function toParams(request: object): URLSearchParams {
 
 export async function fetchDatabases(): Promise<DatabaseListResponse> {
   return getJson(`${API_BASE}/databases`, 'Fetch databases');
+}
+
+/**
+ * Opens a database file by its path, on a server that does (see `canOpenFiles`). Its id follows
+ * from the path, so opening the same file again gives the same database.
+ */
+export async function openDatabaseFile(path: string, readOnly: boolean): Promise<DatabaseResponse> {
+  return sendJson('POST', `${API_BASE}/databases/open`, { path, readOnly }, 'Open database file');
+}
+
+/**
+ * Removes a database from the server's list: a file opened by its path is forgotten, a configured
+ * one is removed from the configuration. Its files are kept.
+ */
+export async function removeDatabase(databaseId: string): Promise<void> {
+  return call('DELETE', databaseUrl(databaseId), 'Remove database');
 }
 
 /** The position indexes the service defines, and whether each can be searched. */

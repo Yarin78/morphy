@@ -7,6 +7,7 @@ Spring Boot REST API that wraps the morphy-cbh library, exposing ChessBase datab
 ```bash
 cd morphy-server
 mvn spring-boot:run        # Start on port 8080
+mvn spring-boot:run -Dspring-boot.run.profiles=local   # As on the user's machine (see below)
 mvn test                   # Run tests
 ```
 
@@ -23,6 +24,17 @@ mvn test                   # Run tests
 - **Position indexes**: Defined in `test-databases/position-indexes.json` (and the git-ignored `position-indexes.local.json` next to it; property `app.position-indexes.config`), in parallel to the databases. Each entry, keyed by its id, has a short `name` (its pill in the Games pane), a `database` id, optionally a `filter` of the games it holds (in the game search's language, e.g. `"tournament.time:normal rating:2300..,mode=both"`) and optionally a `path` (default: next to the database, `<name>.<id>.positions`). A database can have several; an index of several databases is meant for later
 - **Freshness check**: 600,000ms (10 min) - reopens stale database connections
 - **Allowed paths**: Configurable for security when registering/creating databases
+
+### The `local` profile (`--spring.profiles.active=local`)
+
+The server on the user's own machine, which the desktop app runs and the web app can use as a companion (`application-local.properties`, `se.yarin.morphy.server.local`):
+- **Home** (`app.home`, default `~/Library/Application Support/Morphy`, `AppHome`): `databases.json` (created on first start with one empty database, "My Games"), `position-indexes.json`, `recent-files.json`, `access-token`, `logs/`, and `run/` (a lock, so only one server uses a home at a time, and `server.json` with the `port`, `pid` and `url` of the running server, removed when it stops). Relative database paths are relative to the home
+- **Listens** on 127.0.0.1, port 47470 by default; `--server.port=0` takes any free port, which `run/server.json` tells
+- **Access token** (`LocalAccess`, `LocalAccessFilter`): `app.local.token` if given (the desktop app makes one per start), otherwise the home's `access-token`. Every request but `/api/health` and CORS preflights needs it: as `Authorization: Bearer`, or as the cookie `morphy_token_<port>`, which a page's URL with `?token=` sets (redirecting to itself without it). The Host header must be 127.0.0.1, localhost or [::1] on the server's port (against DNS rebinding). The server logs the URL to open it at
+- **Opened files**: `POST /api/databases/open` opens database files by their path (`app.databases.open-files`)
+- **Web app**: a jar built with the `with-ui` Maven profile (`mvn package -pl morphy-server -am -Pwith-ui`, after `npm install` in `apps/`) serves the web app from `static/`
+
+Every response is cross-origin isolated (`CrossOriginIsolationFilter`), as the web app's multi-threaded engine needs. `app.cors.allowed-origins` lists the sites whose pages may call the API (`WebConfig`).
 
 ## Architecture
 
@@ -42,12 +54,13 @@ See @GAME_DTO_USAGE.md for DTO conversion details.
 ## API Endpoints
 
 ### Database Management
-- `GET /api/databases` - List all databases
+- `GET /api/databases` - List all databases, each with its `source`: `config`, or `file` for a file opened by its path (listed after the configured ones, most recently opened first); and `canOpenFiles`, whether the server opens files by their path
 - `GET /api/databases/{id}` - Get database details
+- `POST /api/databases/open` - Open a database file by its `path` (optionally `readOnly`) without adding it to the configuration; only in the local profile (403 otherwise). Its id is `file-` and the first 16 hex digits of the SHA-256 of its real path, so the same file always gets the same id; a configured database's id can't start with `file-`. Opened files are remembered in `app.databases.recent-files` (the last 50); registering one makes it a configured database instead
 - `POST /api/databases` - Create new database
 - `POST /api/databases/register` - Register existing database
 - `POST /api/databases/{id}/refresh` - Force reload
-- `DELETE /api/databases/{id}` - Unregister (files preserved)
+- `DELETE /api/databases/{id}` - Unregister, or forget an opened file (files preserved)
 
 ### Games (`/api/databases/{id}/games`)
 - `GET /` - List games (cursor-based pagination)

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import se.yarin.morphy.server.local.AppHome;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -20,7 +21,7 @@ import se.yarin.morphy.DatabaseCbh;
  * Integration tests for DatabaseService using Spring Boot test context. These tests verify that the
  * service works correctly with Spring's dependency injection and configuration management.
  */
-@SpringBootTest(classes = DatabaseService.class)
+@SpringBootTest(classes = {DatabaseService.class, AppHome.class})
 @ActiveProfiles("test")
 class DatabaseServiceIntegrationTest {
 

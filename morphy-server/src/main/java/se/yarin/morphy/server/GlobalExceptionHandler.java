@@ -49,7 +49,7 @@ public class GlobalExceptionHandler {
    * What went wrong: the exception's message, followed by those of its causes that add to it, as
    * a wrapping exception's own message rarely says why ("Failed to replace game 1: ...").
    */
-  static String describe(Throwable e) {
+  public static String describe(Throwable e) {
     StringBuilder sb = new StringBuilder();
     for (Throwable t = e; t != null && t != t.getCause(); t = t.getCause()) {
       String message = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();

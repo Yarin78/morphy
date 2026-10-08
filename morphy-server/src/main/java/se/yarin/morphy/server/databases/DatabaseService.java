@@ -6,10 +6,19 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,20 +27,40 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import se.yarin.morphy.api.AccessMode;
 import se.yarin.morphy.api.Database;
 import se.yarin.morphy.api.Databases;
+import se.yarin.morphy.server.GlobalExceptionHandler;
 import se.yarin.morphy.server.config.DatabaseConfig;
+import se.yarin.morphy.server.local.AppHome;
 
+/**
+ * The databases the server serves: those of its configuration ({@code databases.json} and the
+ * {@code .local} file next to it), and, when the server runs on the user's machine, the database
+ * files the user opened without adding them to the configuration (see {@link #openFile}). Both are
+ * opened on first use.
+ */
 @Service
 public class DatabaseService {
   private static final Logger log = LoggerFactory.getLogger(DatabaseService.class);
   private static final DateTimeFormatter ISO_FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
+  /** The prefix of the ids of opened files, which no configured database's id may start with */
+  public static final String FILE_ID_PREFIX = "file-";
+
+  /** How many opened files are remembered; opening another forgets the least recently opened */
+  static final int MAX_RECENT_FILES = 50;
+
   private final ObjectMapper objectMapper;
-  private final Map<String, DatabaseState> databaseStates = new LinkedHashMap<>();
+  private final AppHome appHome;
+  // In the order they are listed: the configured ones, then the opened files, most recent first
+  private final Map<String, DatabaseState> databaseStates =
+      Collections.synchronizedMap(new LinkedHashMap<>());
 
   @Value("${app.databases.config:}")
   private String databasesConfigPath;
@@ -45,8 +74,18 @@ public class DatabaseService {
   @Value("${app.databases.allowed-create-paths:}")
   private List<String> allowedCreatePaths;
 
-  public DatabaseService() {
+  /** Whether database files can be opened by their path; only on the user's own machine */
+  @Value("${app.databases.open-files:false}")
+  private boolean openFilesAllowed;
+
+  /** Where the opened files are remembered; empty to not remember them */
+  @Value("${app.databases.recent-files:}")
+  private String recentFilesPath;
+
+  @Autowired
+  public DatabaseService(AppHome appHome) {
     this.objectMapper = new ObjectMapper();
+    this.appHome = appHome;
   }
 
   /**
@@ -58,7 +97,21 @@ public class DatabaseService {
       long freshnessInterval,
       List<String> allowedPaths,
       List<String> allowedCreatePaths) {
+    this(configPath, freshnessInterval, allowedPaths, allowedCreatePaths, false, "");
+  }
+
+  /** Package-private constructor for testing, with opening files allowed or not. */
+  DatabaseService(
+      String configPath,
+      long freshnessInterval,
+      List<String> allowedPaths,
+      List<String> allowedCreatePaths,
+      boolean openFilesAllowed,
+      String recentFilesPath) {
     this.objectMapper = new ObjectMapper();
+    this.appHome = new AppHome("");
+    this.openFilesAllowed = openFilesAllowed;
+    this.recentFilesPath = recentFilesPath;
     this.databasesConfigPath = configPath;
     this.freshnessCheckInterval = freshnessInterval;
     this.allowedPaths = allowedPaths != null ? allowedPaths : List.of();
@@ -131,16 +184,21 @@ public class DatabaseService {
    * @return List of database DTOs in the order they were configured
    */
   public List<DatabaseDto> getAllDatabase() {
-    // LinkedHashMap preserves insertion order
-    return databaseStates.values().stream()
-        .map(
-            state ->
-                new DatabaseDto(
-                    state.config.getId(),
-                    state.config.getDisplayName(),
-                    state.config.getPath(),
-                    state.config.isReadOnly()))
-        .toList();
+    synchronized (databaseStates) {
+      // LinkedHashMap preserves insertion order
+      return databaseStates.values().stream().map(DatabaseState::toDto).toList();
+    }
+  }
+
+  /** Whether database files can be opened by their path ({@link #openFile}). */
+  public boolean canOpenFiles() {
+    return openFilesAllowed;
+  }
+
+  /** A database, or null if there is none with the id. */
+  public @Nullable DatabaseDto getDatabaseInfo(@NotNull String databaseId) {
+    DatabaseState state = databaseStates.get(databaseId);
+    return state != null ? state.toDto() : null;
   }
 
   /**
@@ -162,6 +220,7 @@ public class DatabaseService {
 
   private static class DatabaseState {
     final @NotNull DatabaseConfig config;
+    final @NotNull DatabaseSource source;
     @Nullable Database database; // null = not yet opened or was closed
     @Nullable Exception openFailure; // why the last attempt to open it failed
     long lastModifiedTime;
@@ -169,10 +228,20 @@ public class DatabaseService {
     long lastAccessTime;
 
     DatabaseState(@NotNull DatabaseConfig config) {
+      this(config, DatabaseSource.CONFIG);
+    }
+
+    DatabaseState(@NotNull DatabaseConfig config, @NotNull DatabaseSource source) {
       this.config = config;
+      this.source = source;
       this.database = null;
       this.lastModifiedTime = 0;
       this.lastAccessTime = System.currentTimeMillis();
+    }
+
+    DatabaseDto toDto() {
+      return new DatabaseDto(
+          config.getId(), config.getDisplayName(), config.getPath(), config.isReadOnly(), source);
     }
   }
 
@@ -187,6 +256,11 @@ public class DatabaseService {
 
   @PostConstruct
   public void init() {
+    initConfiguredDatabases();
+    initRecentFiles();
+  }
+
+  private void initConfiguredDatabases() {
     if (databasesConfigPath == null || databasesConfigPath.isEmpty()) {
       log.info(
           "No database configuration path specified. Database config changes will not be persisted.");
@@ -217,7 +291,12 @@ public class DatabaseService {
       for (Map.Entry<String, DatabaseConfig> entry : configs.entrySet()) {
         String databaseId = entry.getKey();
         DatabaseConfig config = entry.getValue();
+        if (databaseId.startsWith(FILE_ID_PREFIX)) {
+          throw new IllegalStateException(
+              "The id of database '" + databaseId + "' can't start with " + FILE_ID_PREFIX);
+        }
         config.setId(databaseId); // Set the ID from the map key
+        config.setPath(appHome.resolve(config.getPath()));
         databaseStates.put(databaseId, new DatabaseState(config));
       }
 
@@ -483,6 +562,9 @@ public class DatabaseService {
     if (databaseId.trim().isEmpty()) {
       throw new IllegalArgumentException("Database ID cannot be empty");
     }
+    if (databaseId.startsWith(FILE_ID_PREFIX)) {
+      throw new IllegalArgumentException("Database ID cannot start with " + FILE_ID_PREFIX);
+    }
     if (databaseStates.containsKey(databaseId)) {
       throw new IllegalArgumentException("Database ID already exists: " + databaseId);
     }
@@ -568,6 +650,9 @@ public class DatabaseService {
   private void registerDatabaseInternal(
       @NotNull String databaseId, @NotNull String displayName, @NotNull String path)
       throws IOException {
+    // A file opened by its path is now a configured database instead
+    forgetOpenedFile(path);
+
     // Create config
     DatabaseConfig config = new DatabaseConfig(databaseId, displayName, path);
 
@@ -601,21 +686,17 @@ public class DatabaseService {
 
     log.info("Unregistering database '{}'", databaseId);
 
-    // Close the database if it's open
-    if (state.database != null) {
-      try {
-        state.database.close();
-        log.info("Closed database '{}' before unregistering", databaseId);
-      } catch (Exception e) {
-        log.warn("Error closing database '{}' during unregister", databaseId, e);
-      }
-    }
+    close(databaseId, state);
 
     // Remove from in-memory state
     databaseStates.remove(databaseId);
 
-    // Remove from config file
-    removeDatabaseConfiguration(databaseId);
+    // Remove from config file, or from the opened files
+    if (state.source == DatabaseSource.FILE) {
+      saveRecentFiles();
+    } else {
+      removeDatabaseConfiguration(databaseId);
+    }
 
     log.info("Successfully unregistered database '{}'", databaseId);
   }
@@ -661,5 +742,207 @@ public class DatabaseService {
     } else {
       log.info("Removed database '{}' from the configuration", databaseId);
     }
+  }
+
+  private void close(@NotNull String databaseId, @NotNull DatabaseState state) {
+    if (state.database != null) {
+      try {
+        state.database.close();
+        log.info("Closed database '{}'", databaseId);
+      } catch (Exception e) {
+        log.warn("Error closing database '{}'", databaseId, e);
+      }
+      state.database = null;
+    }
+  }
+
+  /**
+   * Opens a database file by its path, without adding it to the configuration; only when the
+   * server runs on the user's own machine. Its id follows from its path ({@link #fileId}), so the
+   * same file always gets the same id, and opening a file that is already open, or configured,
+   * gives it back. The file must exist and open, or nothing is added. Opened files are remembered
+   * (in the order last opened) until they are unregistered, or too many others are opened.
+   *
+   * @param path the database file, absolute or relative to the server's home
+   * @param readOnly whether to open it read-only
+   * @return the database
+   * @throws ResponseStatusException 403 if opening files isn't allowed
+   * @throws IllegalArgumentException if there is no such file, or it can't be opened
+   */
+  public @NotNull DatabaseDto openFile(@NotNull String path, boolean readOnly) throws IOException {
+    if (!openFilesAllowed) {
+      throw new ResponseStatusException(
+          HttpStatus.FORBIDDEN, "This server doesn't open database files by their path");
+    }
+    Path file;
+    try {
+      file = Path.of(appHome.resolve(path)).toRealPath();
+    } catch (NoSuchFileException e) {
+      throw new IllegalArgumentException("There is no file " + path);
+    }
+    if (!Files.isRegularFile(file)) {
+      throw new IllegalArgumentException(path + " is not a file");
+    }
+
+    synchronized (databaseStates) {
+      DatabaseState configured = configuredDatabaseAt(file);
+      if (configured != null) {
+        return configured.toDto();
+      }
+      String id = fileId(file);
+      DatabaseState state = databaseStates.remove(id);
+      if (state == null || state.config.isReadOnly() != readOnly) {
+        if (state != null) close(id, state);
+        String name = file.getFileName().toString();
+        DatabaseConfig config = new DatabaseConfig(id, name, file.toString(), readOnly);
+        state = new DatabaseState(config, DatabaseSource.FILE);
+      }
+      // Most recently opened first, after the configured databases
+      putFirstOfFiles(id, state);
+      try {
+        getDatabase(id);
+      } catch (IllegalStateException e) {
+        databaseStates.remove(id);
+        throw new IllegalArgumentException(
+            "Can't open " + path + ": " + GlobalExceptionHandler.describe(e), e);
+      }
+      List<String> forgotten = trimOpenedFiles();
+      forgotten.forEach(f -> log.info("Forgot the least recently opened file {}", f));
+      saveRecentFiles();
+      log.info("Opened the database file {} as '{}'", file, id);
+      return state.toDto();
+    }
+  }
+
+  /**
+   * The id of a database file opened by its path: {@value #FILE_ID_PREFIX} followed by the first
+   * 16 hex digits of the SHA-256 of its real path.
+   */
+  static @NotNull String fileId(@NotNull Path realPath) {
+    try {
+      byte[] hash =
+          MessageDigest.getInstance("SHA-256")
+              .digest(realPath.toString().getBytes(StandardCharsets.UTF_8));
+      return FILE_ID_PREFIX + HexFormat.of().formatHex(hash, 0, 8);
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  private @Nullable DatabaseState configuredDatabaseAt(@NotNull Path realPath) {
+    for (DatabaseState state : databaseStates.values()) {
+      if (state.source == DatabaseSource.CONFIG && isSameFile(state.config.getPath(), realPath)) {
+        return state;
+      }
+    }
+    return null;
+  }
+
+  private static boolean isSameFile(@NotNull String path, @NotNull Path realPath) {
+    try {
+      return Path.of(path).toRealPath().equals(realPath);
+    } catch (IOException e) {
+      return false;
+    }
+  }
+
+  /** Puts an opened file first among the opened files, which come after the configured ones. */
+  private void putFirstOfFiles(@NotNull String id, @NotNull DatabaseState state) {
+    List<Map.Entry<String, DatabaseState>> files = new ArrayList<>();
+    databaseStates
+        .entrySet()
+        .removeIf(
+            entry -> {
+              if (entry.getValue().source != DatabaseSource.FILE) return false;
+              files.add(Map.entry(entry.getKey(), entry.getValue()));
+              return true;
+            });
+    databaseStates.put(id, state);
+    files.forEach(entry -> databaseStates.put(entry.getKey(), entry.getValue()));
+  }
+
+  /** Forgets the least recently opened files beyond the most that are kept; their paths. */
+  private List<String> trimOpenedFiles() {
+    List<String> forgotten = new ArrayList<>();
+    List<String> fileIds =
+        databaseStates.entrySet().stream()
+            .filter(entry -> entry.getValue().source == DatabaseSource.FILE)
+            .map(Map.Entry::getKey)
+            .toList();
+    for (String id : fileIds.subList(Math.min(MAX_RECENT_FILES, fileIds.size()), fileIds.size())) {
+      DatabaseState state = databaseStates.remove(id);
+      close(id, state);
+      forgotten.add(state.config.getPath());
+    }
+    return forgotten;
+  }
+
+  /** Forgets the file at a path if it was opened by its path, closing it. */
+  private void forgetOpenedFile(@NotNull String path) throws IOException {
+    Path realPath;
+    try {
+      realPath = Path.of(path).toRealPath();
+    } catch (IOException e) {
+      return;
+    }
+    synchronized (databaseStates) {
+      String id = fileId(realPath);
+      DatabaseState state = databaseStates.get(id);
+      if (state != null && state.source == DatabaseSource.FILE) {
+        close(id, state);
+        databaseStates.remove(id);
+        saveRecentFiles();
+      }
+    }
+  }
+
+  /** One opened file, as remembered in the recent files */
+  record RecentFile(String path, boolean readOnly) {}
+
+  private @Nullable File recentFilesFile() {
+    if (recentFilesPath == null || recentFilesPath.isBlank()) {
+      return null;
+    }
+    return new File(appHome.resolve(recentFilesPath));
+  }
+
+  private void initRecentFiles() {
+    File file = recentFilesFile();
+    if (!openFilesAllowed || file == null || !file.isFile()) {
+      return;
+    }
+    try {
+      List<RecentFile> recent =
+          objectMapper.readValue(file, new TypeReference<List<RecentFile>>() {});
+      for (RecentFile entry : recent) {
+        Path path = Path.of(entry.path());
+        String id = fileId(path);
+        if (databaseStates.containsKey(id) || configuredDatabaseAt(path) != null) {
+          continue;
+        }
+        DatabaseConfig config =
+            new DatabaseConfig(id, path.getFileName().toString(), entry.path(), entry.readOnly());
+        databaseStates.put(id, new DatabaseState(config, DatabaseSource.FILE));
+      }
+      log.info("Remembered {} opened database file(s) from {}", recent.size(), file);
+    } catch (IOException e) {
+      log.error("Failed to read the opened files from {}", file, e);
+    }
+  }
+
+  private void saveRecentFiles() throws IOException {
+    File file = recentFilesFile();
+    if (file == null) {
+      return;
+    }
+    List<RecentFile> recent;
+    synchronized (databaseStates) {
+      recent =
+          databaseStates.values().stream()
+              .filter(state -> state.source == DatabaseSource.FILE)
+              .map(state -> new RecentFile(state.config.getPath(), state.config.isReadOnly()))
+              .toList();
+    }
+    objectMapper.writerWithDefaultPrettyPrinter().writeValue(file, recent);
   }
 }

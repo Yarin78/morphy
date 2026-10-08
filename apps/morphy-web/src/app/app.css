@@ -352,6 +352,54 @@ html {
   font-size: 12px;
 }
 
+.database-forget {
+  width: 1px;
+}
+
+.database-forget button {
+  border: none;
+  background: none;
+  color: #aaa;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+}
+
+.database-forget button:hover {
+  color: #c0392b;
+}
+
+.open-file-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.open-file-form input[type='text'] {
+  flex: 1;
+  min-width: 240px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #d6d0c6;
+  border-radius: 4px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+}
+
+.open-file-form label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.open-file-form .pane-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .board-document {
   height: 100%;
   display: flex;

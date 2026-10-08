@@ -5,10 +5,6 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import se.yarin.morphy.server.databases.DatabaseDto;
-import se.yarin.morphy.server.databases.DatabaseListResponse;
-import se.yarin.morphy.server.databases.DatabaseResponse;
-import se.yarin.morphy.server.databases.DatabaseService;
 
 @RestController
 @RequestMapping("/api/databases")
@@ -27,17 +23,33 @@ public class DatabaseController {
         databases.stream()
             .map(DatabaseResponse::of)
             .toList();
-    return ResponseEntity.ok(new DatabaseListResponse(response));
+    return ResponseEntity.ok(new DatabaseListResponse(response, databaseService.canOpenFiles()));
   }
 
   /** Get database details by ID. */
   @GetMapping("/{databaseId}")
   public ResponseEntity<DatabaseResponse> getDatabase(@PathVariable String databaseId) {
-    var config = databaseService.getDatabaseConfig(databaseId);
-    if (config == null) {
+    DatabaseDto database = databaseService.getDatabaseInfo(databaseId);
+    if (database == null) {
       return ResponseEntity.notFound().build();
     }
-    return ResponseEntity.ok(DatabaseResponse.of(config));
+    return ResponseEntity.ok(DatabaseResponse.of(database));
+  }
+
+  /**
+   * Open a database file by its path, without adding it to the configuration; only on a server
+   * running on the user's own machine (403 otherwise). Its id follows from the path, so opening
+   * the same file again gives the same database.
+   */
+  @PostMapping("/open")
+  public ResponseEntity<DatabaseResponse> openDatabase(@RequestBody OpenDatabaseRequest request)
+      throws IOException {
+    if (request.path() == null || request.path().isBlank()) {
+      throw new IllegalArgumentException("The path of the database to open is missing");
+    }
+    boolean readOnly = request.readOnly() != null && request.readOnly();
+    return ResponseEntity.ok(
+        DatabaseResponse.of(databaseService.openFile(request.path(), readOnly)));
   }
 
   /** Refresh a database by forcing it to reload from disk. */
@@ -57,9 +69,8 @@ public class DatabaseController {
   public ResponseEntity<DatabaseResponse> createDatabase(@RequestBody CreateDatabaseRequest request)
       throws IOException {
     databaseService.createDatabase(request.id(), request.displayName(), request.path());
-    var config = databaseService.getDatabaseConfig(request.id());
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(DatabaseResponse.of(config));
+        .body(DatabaseResponse.of(databaseService.getDatabaseInfo(request.id())));
   }
 
   /**
@@ -72,14 +83,13 @@ public class DatabaseController {
   public ResponseEntity<DatabaseResponse> registerDatabase(@RequestBody RegisterDatabaseRequest request)
       throws IOException {
     databaseService.registerDatabase(request.id(), request.displayName(), request.path());
-    var config = databaseService.getDatabaseConfig(request.id());
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(DatabaseResponse.of(config));
+        .body(DatabaseResponse.of(databaseService.getDatabaseInfo(request.id())));
   }
 
   /**
-   * Unregister a database by removing it from the configuration. The database files are not
-   * deleted from disk.
+   * Unregister a database by removing it from the configuration, or forget a file opened by its
+   * path. The database files are not deleted from disk.
    *
    * @param databaseId The database ID to unregister
    * @return 204 No Content on success
