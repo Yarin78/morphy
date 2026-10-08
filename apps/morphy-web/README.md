@@ -1,11 +1,11 @@
 # Morphy Web
 
 A multi-page Vite app: the main Morphy app plus two test pages that exercise
-the morphy-service API and the `game-view` package in isolation.
+the morphy-server API and the `game-view` package in isolation.
 
 ## Prerequisites
 
-- morphy-service running on `http://localhost:8080`
+- morphy-server running on `http://localhost:8080`
 - Node.js 18+
 
 ## Run
@@ -19,7 +19,7 @@ npm run dev
 ```
 
 The app runs on `http://localhost:5173` and proxies `/api` requests to the
-morphy-service.
+morphy-server.
 
 ## Chess engine
 
@@ -103,7 +103,7 @@ of them: id, date, year and ratings. Scores count the games with a result.
 
 ## Filter Query Language
 
-Examples (from morphy-service docs):
+Examples (from morphy-server docs):
 
 - `result:1-0` — White wins
 - `rating:2600..2800,mode=any` — Either player 2600–2800

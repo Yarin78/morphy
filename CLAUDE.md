@@ -23,7 +23,7 @@ Morphy is a Java 21 library and CLI for reading/writing ChessBase databases (.cb
 - **morphy-positions**: The position index of a reference database: from each position in its games to the games that reached it and the moves they played, with their statistics; built from any format through the facade's `GameScanning` extension, kept next to the database as immutable segments that updates add to and compactions merge
 - **morphy-cli**: Command-line interface using Picocli
 - **morphy-tools**: Development utilities
-- **morphy-service**: Spring Boot backend exposing the DTOs over HTTP for the NodeJS frontend
+- **morphy-server**: Spring Boot backend exposing the DTOs over HTTP for the NodeJS frontend
 
 Module dependencies point downward only: everything depends on **morphy-api**, the v1/v2 modules also depend on **morphy-chessbase**, morphy-positions depends on morphy-api alone, and the format modules never depend on each other (morphy-cb2 uses morphy-cbh in tests only, to compare the two formats). A `DatabaseProvider` SPI + `Databases.open` factory dispatch to the right format by file extension.
 

@@ -118,7 +118,7 @@ function ServerEvent({ entry }: { entry: ServerLogEntry }) {
 }
 
 /**
- * Everything that happened between the app and morphy-service in this session: each API call,
+ * Everything that happened between the app and morphy-server in this session: each API call,
  * with the service's log events while handling it, and the service's own events.
  */
 export function LogsPane() {

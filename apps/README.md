@@ -1,6 +1,6 @@
 # Morphy Apps
 
-Node.js/React applications for working with the morphy-service API.
+Node.js/React applications for working with the morphy-server API.
 
 This is an npm workspace: run `npm install` once from here (`apps/`), not from
 inside an individual app or package - it installs and hoists dependencies for
@@ -11,7 +11,7 @@ exactly as if it were standalone.
 ## Apps
 
 - **morphy-web** — The main Morphy app at `/`, plus
-  two multi-page test pages that exercise the morphy-service API and the
+  two multi-page test pages that exercise the morphy-server API and the
   `game-view` package in isolation:
   - `/search-tester.html` — Debug and test the game/entity search API.
     Clicking a game's id opens it in the board tester, in a new tab.

@@ -10,7 +10,7 @@ function formatOf(path: string): string {
   return '';
 }
 
-/** The databases configured in morphy-service; clicking one opens it. */
+/** The databases configured in morphy-server; clicking one opens it. */
 export function DatabasesPane() {
   const { dispatch } = useDocuments();
   const [databases, setDatabases] = useState<DatabaseResponse[] | null>(null);

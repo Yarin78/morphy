@@ -16,7 +16,7 @@
         <module>morphy-positions</module>
         <module>morphy-cli</module>
         <module>morphy-tools</module>
-        <module>morphy-service</module>
+        <module>morphy-server</module>
     </modules>
     <name>morphy-parent</name>
     <properties>

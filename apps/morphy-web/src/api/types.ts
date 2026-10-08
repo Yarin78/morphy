@@ -1,9 +1,9 @@
 /**
- * Types matching the morphy-service REST API.
+ * Types matching the morphy-server REST API.
  *
  * The DTOs below (GameDto and everything it embeds) are a hand-written mirror of
- * morphy-service's JSON DTOs (se.yarin.morphy.model.*), no codegen - verified against the
- * actual Java records and Jackson's defaults, not the stale morphy-service/GAME_DTO_USAGE.md
+ * morphy-server's JSON DTOs (se.yarin.morphy.model.*), no codegen - verified against the
+ * actual Java records and Jackson's defaults, not the stale morphy-server/GAME_DTO_USAGE.md
  * doc (which shows a fictitious /api/v1/... path and a "WIN_WHITE" result value that doesn't
  * match the real enum):
  *   - `result` serializes as the Java enum constant name (e.g. "WHITE_WINS"), not a PGN symbol.

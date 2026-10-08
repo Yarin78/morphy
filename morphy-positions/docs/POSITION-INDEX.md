@@ -358,7 +358,7 @@ classDiagram
 | | `GameFactsTable` | The facts of every game, packed; or of only the games a scan found, looked up by id |
 | | `IndexMeta`, `DatabaseIdentity`, `IndexFiles`, `Bytes` | The manifest and staleness, file names, I/O helpers and the move fields, varints |
 | morphy-cli | `Positions` | `positions build`, `update`, `compact` and `lookup` |
-| morphy-service | `PositionsService` | Definitions, statuses, the queue of builds and updates, searching and the response's summary |
+| morphy-server | `PositionsService` | Definitions, statuses, the queue of builds and updates, searching and the response's summary |
 | | `PositionsController` | The HTTP endpoints |
 | | `PositionIndexConfig`, `PositionIndexInfo`, `PositionSearchResponse`, `PositionSummary`, `PositionMove`, `PositionPlayer`, `PositionIndexState` | A definition, a status, and the search's response, with how the index was used |
 

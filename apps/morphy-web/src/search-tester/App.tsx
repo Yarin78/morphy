@@ -7,7 +7,7 @@ function App() {
       <header className="header">
         <div>
           <h1>Search Tester</h1>
-          <p className="subtitle">Debug the morphy-service search API</p>
+          <p className="subtitle">Debug the morphy-server search API</p>
         </div>
       </header>
       <DatabaseSearch />
