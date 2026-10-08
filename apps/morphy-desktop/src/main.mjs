@@ -120,6 +120,25 @@ function createWindow() {
       if (/^https?:/.test(url)) shell.openExternal(url);
     }
   });
+  // The web app refuses to be left while boards have unsaved changes (beforeunload), which a
+  // browser asks the user about, but Electron just doesn't leave: the app wouldn't quit. So the
+  // app asks instead. The changes are kept as drafts, and come back with their boards.
+  mainWindow.webContents.on('will-prevent-unload', (event) => {
+    const leaving = quitting ? 'Quit' : 'Reload';
+    const choice = dialog.showMessageBoxSync(mainWindow, {
+      type: 'warning',
+      buttons: [leaving, 'Cancel'],
+      defaultId: 0,
+      cancelId: 1,
+      message: "Some boards have changes that aren't saved to a database",
+      detail: 'They are kept, and are back on those boards when you open them again.',
+    });
+    if (choice === 0) {
+      event.preventDefault(); // leave anyway
+    } else {
+      quitting = false;
+    }
+  });
   // A reload starts the web app over; it says again when it listens for files to open
   mainWindow.webContents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
     if (isMainFrame && !isSameDocument) rendererReady = false;
@@ -178,6 +197,10 @@ app.whenReady().then(async () => {
     });
   }
 });
+
+// Whether the app is quitting, rather than the page reloading, when the web app asks to stay
+let quitting = false;
+app.on('before-quit', () => (quitting = true));
 
 app.on('window-all-closed', () => app.quit());
 
