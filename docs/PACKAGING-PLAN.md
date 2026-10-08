@@ -129,7 +129,7 @@ Backend:
 Done when `java -jar morphy-service.jar --spring.profiles.active=local` on a clean machine opens a working UI at the
 printed URL, with one empty database, and other origins and Host headers are rejected.
 
-### Phase 2: Electron desktop app (standalone)
+### Phase 2: Electron desktop app (standalone) (done)
 
 New `apps/morphy-desktop` (a workspace in `apps/package.json`), using Electron and electron-builder.
 - **Bundled runtime:** a jlinked JRE (modules from `jdeps`) plus the jar, in `extraResources`. The Maven build
@@ -149,6 +149,15 @@ New `apps/morphy-desktop` (a workspace in `apps/package.json`), using Electron a
   (`com.apple.security.cs.allow-jit`, `allow-unsigned-executable-memory`, `disable-library-validation`), and every
   binary in the bundled JRE signed too.
 - File menu: Open (native dialog), Open Recent, and Finder file associations for `.2cbh`, `.cbh` and `.pgn`.
+
+As built, it differs from the above in a few ways:
+
+- The server keeps its own token in the home, and the app opens the URL from `run/server.json`
+  rather than making a token per start.
+- The server is on port 47470, the companion's, so the web app's local storage (per origin) stays
+  the same across starts; if a server for the home already runs, the app uses it.
+- Native Stockfish would make the app smaller and the engine faster: the two full WebAssembly
+  builds are about 200 MB of the 546 MB app.
 
 Done when the `.dmg` installs, runs with no Java on the machine, creates "My Games", and saves and searches games
 there, with multi-threaded Stockfish working.

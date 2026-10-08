@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { fetchDatabases, openDatabaseFile, removeDatabase } from '../../api/client';
 import type { DatabaseListResponse, DatabaseResponse } from '../../api/types';
+import { desktop } from '../desktop';
 import { useDocuments } from '../documentsStore';
 
 function formatOf(path: string): string {
@@ -113,7 +114,10 @@ function DatabaseTable({
   );
 }
 
-/** Opens a database file by the path typed in, and then the database itself. */
+/**
+ * Opens a database file by the path typed in (or, in the desktop app, chosen in a file dialog), and
+ * then the database itself.
+ */
 function OpenFileForm({ onOpened }: { onOpened: () => void }) {
   const { dispatch } = useDocuments();
   const [path, setPath] = useState('');
@@ -121,11 +125,9 @@ function OpenFileForm({ onOpened }: { onOpened: () => void }) {
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!path.trim()) return;
+  const open = (path: string) => {
     setOpening(true);
-    openDatabaseFile(path.trim(), readOnly)
+    openDatabaseFile(path, readOnly)
       .then((db) => {
         setPath('');
         setError(null);
@@ -135,6 +137,22 @@ function OpenFileForm({ onOpened }: { onOpened: () => void }) {
       .catch((err: unknown) => setError(messageOf(err)))
       .finally(() => setOpening(false));
   };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (path.trim()) open(path.trim());
+  };
+
+  // In the desktop app, the file can be chosen in the usual file dialog
+  const api = desktop();
+  const browse = api
+    ? () => {
+        api
+          .chooseDatabaseFile()
+          .then((chosen) => chosen && open(chosen))
+          .catch((err: unknown) => setError(messageOf(err)));
+      }
+    : null;
 
   return (
     <form className="open-file-form" onSubmit={submit}>
@@ -152,6 +170,11 @@ function OpenFileForm({ onOpened }: { onOpened: () => void }) {
       <button type="submit" className="search-button primary" disabled={opening || !path.trim()}>
         Open
       </button>
+      {browse && (
+        <button type="button" className="search-button" disabled={opening} onClick={browse}>
+          Choose File…
+        </button>
+      )}
       {error && <p className="pane-error">{error}</p>}
     </form>
   );

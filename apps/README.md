@@ -18,6 +18,10 @@ exactly as if it were standalone.
   - `/board-tester.html` — A single chess board + header + move-notation
     view, driven by `?db=<databaseId>&game=<gameId>` query params.
 
+- **morphy-desktop** — Morphy as a macOS app: Electron around the web app,
+  served by morphy-server running on the user's machine with a bundled Java
+  runtime. See its README.
+
 ## Packages
 
 Shared, reusable code lives under `packages/`, consumed by apps via the

@@ -89,6 +89,12 @@ File format documentation in `format/`, one directory per format:
 - `format/v2/notes/` - the evidence behind the v2 specification (not in the repository)
 - `format/CLAUDE.md` - **read this before editing anything under `format/`**; it also says where the notes are
 
+## Apps
+
+`apps/` is an npm workspace with the web app (`morphy-web`, React + Vite) and the desktop app
+(`morphy-desktop`, Electron around the web app and morphy-server's `local` profile). How Morphy is
+packaged as a web site, companion, desktop and mobile app is planned in `docs/PACKAGING-PLAN.md`.
+
 ## Python tooling
 
 `morphy-py/` holds a Python reader for the v2 format: the `cb2` package, plus
