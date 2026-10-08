@@ -137,10 +137,18 @@ export function legacyRef(ref: string): string {
   return ref.includes('/') ? ref : qualify(getOriginServer().id, ref);
 }
 
-/** A URL as the user typed it, as an added server keeps it: no trailing slash or /api. */
+// The hosts of servers on the user's own machine, which speak plain http
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i;
+
+/**
+ * A URL as the user typed it, as an added server keeps it: no trailing slash or /api. Without a
+ * scheme, it's http for a server on the user's machine, https for any other.
+ */
 export function normalizeServerUrl(url: string): string {
   let normalized = url.trim().replace(/\/+$/, '');
-  if (!/^https?:\/\//i.test(normalized)) normalized = `https://${normalized}`;
+  if (!/^https?:\/\//i.test(normalized)) {
+    normalized = `${LOCAL_HOST.test(normalized) ? 'http' : 'https'}://${normalized}`;
+  }
   return normalized.replace(/\/api$/, '');
 }
 

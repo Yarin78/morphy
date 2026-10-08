@@ -30,4 +30,11 @@ describe('normalizeServerUrl', () => {
   it('takes https when no scheme is given', () => {
     expect(normalizeServerUrl('morphy.example.com')).toBe('https://morphy.example.com');
   });
+
+  it('takes http for a server on this machine when no scheme is given', () => {
+    expect(normalizeServerUrl('127.0.0.1:47471')).toBe('http://127.0.0.1:47471');
+    expect(normalizeServerUrl('localhost:47470/')).toBe('http://localhost:47470');
+    expect(normalizeServerUrl('[::1]:47470')).toBe('http://[::1]:47470');
+    expect(normalizeServerUrl('localhost.example.com')).toBe('https://localhost.example.com');
+  });
 });
