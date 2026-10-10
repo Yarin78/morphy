@@ -9,6 +9,9 @@ analysis/
 # The server's own configuration, with its secrets (the Google OAuth client, the token secret) and
 # who may sign in; Spring Boot reads config/ in the directory it runs in
 /config/
+
+# How and where the public server is deployed, kept out of the repository
+/deploy/
 /scripts/
 __pycache__/
 *.pyc

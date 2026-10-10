@@ -36,7 +36,7 @@ The server on the user's own machine, which the desktop app runs and the web app
 
 ### The `public` profile (`--spring.profiles.active=public`)
 
-The public server (morphy.example.com), `application-public.properties` and `se.yarin.morphy.server.auth` (`SecurityConfig`):
+The public server, `application-public.properties` and `se.yarin.morphy.server.auth` (`SecurityConfig`):
 - **Sign-in** with Google (Spring Security's OAuth2 login, the code flow), only for the emails in `app.auth.allowed-emails` (a JSON array, read again when it changes; `AllowedEmails`, `AllowedOidcUserService`). Signed in, the user gets the server's own token (`AuthTokens`, a JWT signed with `app.auth.token-secret`, good for 30 days) in the `morphy_auth` cookie, and goes back to the web app (`app.auth.web-app-url`); `AuthTokenFilter` signs every request in by that cookie or a bearer token, and checks the list again. A refused sign-in goes to the web app with why in `login-error`
 - **The API** needs a sign-in, except `/api/health`, `/api/server` and `/api/auth/**`, and answers 401 without one; it's **read-only**: only GETs, except that the admins (`app.auth.admins`) may build and update position indexes and use `/debug` (403 otherwise)
 - `GET /api/auth/me` (who is signed in, or 401), `POST /api/auth/logout` (forgets the cookie), `GET /auth/token?return=<url>` (signs in if need be, then sends the browser back to the URL with a token in its fragment, `#morphy-token=…&morphy-server=…`; only to pages on the user's machine and `app.auth.token-return-origins`)

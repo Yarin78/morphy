@@ -7,7 +7,7 @@ four ways:
 
 | Packaging | Backend | Servers the UI talks to | Login |
 |---|---|---|---|
-| **Public web** (`morphy.example.com` on the deploy host) | `public` profile behind nginx | `morphy` (same origin) | Google, allow-listed emails (for now) |
+| **Public web** (the staging site, on the deploy host) | `public` profile behind nginx | `morphy` (same origin) | Google, allow-listed emails (for now) |
 | **Companion** | `local` profile, jpackage'd, no window | `morphy` + `local` (127.0.0.1) | `local`: pairing token. `morphy`: as above |
 | **Desktop** (Electron) | `local` profile, bundled JRE | `local`, optionally `morphy` and others | None unless a remote is added |
 | **Mobile** (Capacitor) | none | `morphy` (later: cloud databases) | Google |
@@ -18,7 +18,7 @@ Decisions already made:
   optional setting, and only that needs a login.
 - Games can be copied between servers (e.g. from `morphy/bigbase` into `local/my_white_openings`).
 - The public server is read-only until cloud databases exist.
-- `morphy.example.com` (the deploy host) is the only site for now: staging and early beta testers. Later it keeps the latest
+- The staging site, on the deploy host, is the only site for now: staging and early beta testers. Later it keeps the latest
   unstable version, and a second site (hopefully `morphychess.com`) gets stable releases. Nothing should assume a
   single site: server URLs, OAuth redirect URIs and CORS origins all come from config.
 - The first desktop release is macOS only.
@@ -231,39 +231,29 @@ As built:
 Done when an allow-listed account can sign in on the web build, other accounts get a clear "not allowed" page, and
 writes are refused.
 
-### Phase 5: Deploy to the deploy host (done)
+### Phase 5: Deploy the public server (done)
 
-Target: `https://morphy.example.com`. Same pattern as `chess-training-portal/deploy.sh`, kept in a new `deploy/`
-directory:
-- `deploy/deploy.sh`: build the UI and the jar (UI not embedded; nginx serves it), rsync to
-  `~/web/morphy.example.com/{frontend,backend,config,logs}`, then restart the launchd agent.
-- `deploy/launchd/com.yarin.morphy.plist`: a template for `java -jar … --spring.profiles.active=public
-  --spring.config.additional-location=<site>/config/`.
-- `deploy/nginx/morphy.conf`, for reference:
-  - TLS;
-  - the static UI with SPA fallback;
-  - `/api/`, `/oauth2/` and `/login/` proxied to `127.0.0.1:8080`;
-  - COOP/COEP headers on everything, including `/engines/`;
-  - long cache headers for hashed assets, plus the right content type and gzip for `.wasm`.
-- Google OAuth client: a web client whose redirect URI is `https://morphy.example.com/login/oauth2/code/google`, plus
-  `http://localhost:8080/...` for development. A stable site later gets its own client or another redirect URI.
-- DNS and a TLS certificate for `morphy.example.com`, the same way as `chess.example.com`.
-- Server config (`databases.json`, `position-indexes.json`, `allowed-emails.json`, OAuth client secret) lives only
-  on the server, never in the repo (as the personal-databases rule already requires).
-- Later: a launchd timer importing new games (e.g. TWIC) and updating the indexes, for the "always up to date"
-  promise.
+The scripts and configuration for deploying are kept out of the repository (a git-ignored `deploy/`), as they name
+the machine and the site. What they do:
 
-As built (see `deploy/README.md`): the server runs on 127.0.0.1:8090 (the portal's backend has 8080), from the site's
-directory, so its `config/` there is read; the position indexes go in the site's `indexes/`, not next to databases in
-OneDrive. Certbot made the private key readable by root only; the other sites' keys are readable by the
-`cert-access` group, which nginx (running as the user) needs: `chmod 640` on the new key, once.
+- Build the web app and the server jar (without the web app in it), copy them to the deploy host, and restart the
+  server, which launchd keeps running: the public profile, on a port of its own on 127.0.0.1, run from the site's
+  directory, so its `config/` there is read (secrets, allowed emails, databases, position indexes; see
+  `morphy-server/config-example/`). The position indexes go in the site's directory too.
+- nginx serves the web app's files, with the cross-origin isolation headers on every one of them (a location
+  that adds headers of its own must repeat them) and gzip for the engines, and passes `/api/`, `/oauth2/`,
+  `/login/oauth2/` and `/auth/` to the server with the X-Forwarded headers, which the Google sign-in's redirect URI
+  is built from.
+- The TLS certificate comes from certbot, like the other sites on the host; until there is one, a plain http server
+  block lets certbot answer its challenge. nginx runs as the user, so the private key must be readable by its group.
+- The Google OAuth client has the site's `/login/oauth2/code/google` as a redirect URI.
 
 ### Phase 6: Companion
 
 - The same jar and jlinked JRE as the desktop app, packaged with `jpackage` as a background app (macOS: a login item
   with a menu-bar icon, using a small `SystemTray` with Open / Quit, or no UI at first).
 - A **fixed port** (e.g. 47470), so the public site can find it by probing `http://127.0.0.1:47470/api/health`.
-- **Pairing:** the companion's menu "Connect to morphychess.com" opens `https://morphy.example.com/#pair=<token>`. The web app
+- **Pairing:** the companion's menu "Connect to morphychess.com" opens the public site at `/#pair=<token>`. The web app
   stores the token and adds the `local` server; it never appears in a URL sent over the network. The companion can
   also serve the UI itself, which is the same as the desktop app minus Electron.
 - Test early in each browser: Chrome's Local Network Access permission prompt, Firefox, and Safari's mixed-content
