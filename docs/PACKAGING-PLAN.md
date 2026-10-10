@@ -231,7 +231,7 @@ As built:
 Done when an allow-listed account can sign in on the web build, other accounts get a clear "not allowed" page, and
 writes are refused.
 
-### Phase 5: Deploy to the deploy host
+### Phase 5: Deploy to the deploy host (done)
 
 Target: `https://morphy.example.com`. Same pattern as `chess-training-portal/deploy.sh`, kept in a new `deploy/`
 directory:
@@ -252,6 +252,11 @@ directory:
   on the server, never in the repo (as the personal-databases rule already requires).
 - Later: a launchd timer importing new games (e.g. TWIC) and updating the indexes, for the "always up to date"
   promise.
+
+As built (see `deploy/README.md`): the server runs on 127.0.0.1:8090 (the portal's backend has 8080), from the site's
+directory, so its `config/` there is read; the position indexes go in the site's `indexes/`, not next to databases in
+OneDrive. Certbot made the private key readable by root only; the other sites' keys are readable by the
+`cert-access` group, which nginx (running as the user) needs: `chmod 640` on the new key, once.
 
 ### Phase 6: Companion
 
