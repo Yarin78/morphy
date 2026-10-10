@@ -224,6 +224,41 @@ html {
   background: rgba(201, 164, 106, 0.4);
 }
 
+/* Signing in */
+
+.sign-in-page {
+  height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #faf8f5;
+}
+
+.sign-in-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 48px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+  max-width: 360px;
+  text-align: center;
+}
+
+.sign-in-box img {
+  border-radius: 50%;
+}
+
+.sign-in-box h1 {
+  font-size: 22px;
+  margin: 0;
+}
+
+.sign-in-box p {
+  margin: 0;
+}
+
 /* Panes */
 
 .pane-page {

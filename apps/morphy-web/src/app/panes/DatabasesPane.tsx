@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { fetchDatabases, openDatabaseFile, removeDatabase } from '../../api/client';
 import type { DatabaseList, DatabaseResponse, ServerDatabases } from '../../api/types';
-import { getOriginServer, useServers } from '../../api/servers';
+import { getOriginServer, signIn, useServers } from '../../api/servers';
 import { desktop } from '../desktop';
 import { useDocuments } from '../documentsStore';
 
@@ -78,7 +78,14 @@ function ServerSection({
           {server.name} <span className="server-id">{server.id}</span>
         </h2>
       )}
-      {error ? (
+      {error?.status === 401 ? (
+        <p className="pane-muted">
+          {server.name} wants you to sign in.{' '}
+          <button type="button" className="search-button primary" onClick={() => signIn(server)}>
+            Sign In
+          </button>
+        </p>
+      ) : error ? (
         <p className="pane-error">{error.serverMessage ?? error.message}</p>
       ) : (
         configured.length === 0 && <p className="pane-muted">No databases are configured.</p>

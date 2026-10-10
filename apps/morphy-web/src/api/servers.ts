@@ -22,6 +22,18 @@ export interface Server {
   token: string | null;
   /** Whether it's the server the app came from */
   origin: boolean;
+  /**
+   * Who is signed in to it, for the origin: 'none' if it has no sign-in, 'signed-out' if it wants
+   * one, else the user; undefined for an added server (which says so by answering 401)
+   */
+  auth?: 'none' | 'signed-out' | SignedInUser;
+}
+
+/** Who is signed in to a server, as `GET /api/auth/me` answers */
+export interface SignedInUser {
+  email: string;
+  name: string;
+  admin: boolean;
 }
 
 /** What `GET /api/server` answers */
@@ -75,9 +87,22 @@ function setServers(next: readonly Server[]) {
   listeners.forEach((l) => l());
 }
 
+/** Who is signed in to the origin, if it has a sign-in at all. */
+async function originAuth(): Promise<Server['auth']> {
+  try {
+    const res = await fetch('/api/auth/me');
+    if (res.status === 401) return 'signed-out';
+    if (res.ok) return (await res.json()) as SignedInUser;
+  } catch {
+    // the origin is down
+  }
+  return 'none';
+}
+
 /**
- * Finds out which server the app came from, and loads the others. To be awaited before the app
- * renders, as refs depend on the origin's id.
+ * Finds out which server the app came from, and whether it wants a sign-in, and loads the others,
+ * with the token one of them handed back, if the app was just sent back with one (see signIn). To
+ * be awaited before the app renders, as refs depend on the origin's id.
  */
 export async function initServers(): Promise<void> {
   let origin = DEFAULT_ORIGIN;
@@ -90,8 +115,54 @@ export async function initServers(): Promise<void> {
   } catch {
     // the origin is down; its databases won't load either
   }
-  servers = [originServer(origin), ...loadSaved().filter((s) => s.id !== origin.id).map(addedServer)];
+  const auth = await originAuth();
+  servers = [
+    { ...originServer(origin), auth },
+    ...loadSaved()
+      .filter((s) => s.id !== origin.id)
+      .map(addedServer),
+  ];
+  takeHandedToken();
   listeners.forEach((l) => l());
+}
+
+/**
+ * Takes the token a server handed back in the URL's fragment, after the user signed in to it
+ * (see signIn), for the added server it names, and removes it from the URL.
+ */
+function takeHandedToken() {
+  const fragment = new URLSearchParams(window.location.hash.slice(1));
+  const token = fragment.get('morphy-token');
+  const from = fragment.get('morphy-server');
+  if (!token || !from) return;
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  const url = normalizeServerUrl(from);
+  if (servers.some((s) => s.url === url)) {
+    setServers(servers.map((s) => (s.url === url ? { ...s, token } : s)));
+  }
+}
+
+/**
+ * Signs in to a server: the page goes to the server's sign-in (with Google), and comes back. The
+ * origin then has its cookie; an added server hands back a token, which takeHandedToken takes.
+ */
+export function signIn(server: Server) {
+  if (server.origin) {
+    window.location.href = '/oauth2/authorization/google';
+    return;
+  }
+  const back = window.location.origin + window.location.pathname;
+  window.location.href = `${server.url}/auth/token?return=${encodeURIComponent(back)}`;
+}
+
+/** Signs out of a server: of the origin, it forgets the cookie; of an added one, the token. */
+export async function signOut(server: Server) {
+  if (server.origin) {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    window.location.reload();
+    return;
+  }
+  setServers(servers.map((s) => (s.id === server.id ? { ...s, token: null } : s)));
 }
 
 export function getServers(): readonly Server[] {

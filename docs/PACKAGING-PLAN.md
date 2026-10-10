@@ -193,7 +193,7 @@ As built:
 Done when, in dev, two backends (8080 as `local`, 8081 as `morphy`) appear side by side, a game is copied from one to
 the other, and a stopped backend only greys out its own databases.
 
-### Phase 4: `public` profile and Google auth
+### Phase 4: `public` profile and Google auth (done)
 
 Backend:
 - Spring Security for the `public` profile only; `local` keeps its token filter.
@@ -216,6 +216,17 @@ Frontend:
 - A 401 from a server marks it "needs login". For the same-origin server, signing in navigates to its login. For
   other servers it opens the handoff: a popup window in the browser, or the system browser from Electron, which
   returns to the local backend's `/auth/callback` and passes the token to the UI.
+
+As built:
+
+- No server session: after the sign-in, the server's own token (a JWT) is in an HttpOnly cookie, and other clients
+  send it as a bearer token, so signing in survives restarts and works the same for both. The list of allowed
+  emails is checked on every request.
+- The token handoff (`/auth/token`) puts the token straight in the fragment of the URL it sends the browser back
+  to, without a one-time code: the fragment never reaches a server. The web app takes it for the added server it
+  names.
+- The web app shows a sign-in page instead of the app while its own server wants a sign-in, and a "Sign In"
+  button for an added server that answers 401.
 
 Done when an allow-listed account can sign in on the web build, other accounts get a clear "not allowed" page, and
 writes are refused.

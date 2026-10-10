@@ -5,6 +5,10 @@ mediafiles/
 analysis/
 .DS_Store
 /build-cli.sh
+
+# The server's own configuration, with its secrets (the Google OAuth client, the token secret) and
+# who may sign in; Spring Boot reads config/ in the directory it runs in
+/config/
 /scripts/
 __pycache__/
 *.pyc

@@ -1,5 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { addServer, removeServer, useServers } from '../api/servers';
+import { addServer, removeServer, type Server, signOut, useServers } from '../api/servers';
+
+/** Who the app is signed in to a server as, as far as it knows. */
+function account(server: Server): string | null {
+  if (typeof server.auth === 'object') return `signed in as ${server.auth.email}`;
+  if (!server.origin && server.token) return 'with an access token';
+  return null;
+}
 
 /**
  * The servers whose databases the app shows (see servers.ts): the one it came from, which is
@@ -37,7 +44,15 @@ export function ServersSettings() {
           <li key={s.id}>
             <span className="server-list-name">{s.name}</span>
             <span className="server-id">{s.id}</span>
-            <span className="server-list-url">{s.origin ? 'the server this app came from' : s.url}</span>
+            <span className="server-list-url">
+              {s.origin ? 'the server this app came from' : s.url}
+              {account(s) && ` · ${account(s)}`}
+            </span>
+            {(typeof s.auth === 'object' || (!s.origin && s.token)) && (
+              <button type="button" className="dialog-secondary" onClick={() => void signOut(s)}>
+                Sign Out
+              </button>
+            )}
             {!s.origin && (
               <button type="button" className="dialog-secondary" onClick={() => removeServer(s.id)}>
                 Remove

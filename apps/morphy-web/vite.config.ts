@@ -73,6 +73,11 @@ export default defineConfig({
         target: process.env.MORPHY_API ?? 'http://localhost:8080',
         changeOrigin: true,
       },
+      // Signing in to a server that wants it (the public profile): Google sends the browser back
+      // to the server itself, which then sends it here, to the web app (app.auth.web-app-url)
+      '/oauth2': { target: process.env.MORPHY_API ?? 'http://localhost:8080', changeOrigin: true },
+      '/login': { target: process.env.MORPHY_API ?? 'http://localhost:8080', changeOrigin: true },
+      '/auth': { target: process.env.MORPHY_API ?? 'http://localhost:8080', changeOrigin: true },
     },
   },
   preview: {
