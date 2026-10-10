@@ -1,7 +1,7 @@
 import { NATIONS } from 'game-view';
 
 // The search forms of a database document, and the filter queries they make in the search
-// language of morphy-service (see morphy-service/docs/SEARCH_GUIDE.md).
+// language of morphy-server (see morphy-server/docs/SEARCH_GUIDE.md).
 
 /** What a search can find: games, or one kind of entity. */
 export const SEARCH_KINDS = ['games', 'players', 'tournaments', 'annotators', 'sources', 'teams', 'gametags'] as const;

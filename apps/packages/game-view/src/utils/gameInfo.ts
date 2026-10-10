@@ -83,7 +83,7 @@ export interface GameInfo {
 
 /**
  * Not a standard PGN tag: holds the evaluation of a line (a game with result '*') as a NAG name,
- * the way morphy-service's GameDto.lineEvaluation does.
+ * the way morphy-server's GameDto.lineEvaluation does.
  */
 export const LINE_EVALUATION_TAG = 'LineEvaluation';
 

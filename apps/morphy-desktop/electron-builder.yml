@@ -1,0 +1,35 @@
+# Packages the desktop app: Electron, plus the server jar and a Java runtime made for it with
+# jlink (both put in build/ by scripts/prepare-resources.mjs).
+appId: se.yarin.morphy
+productName: Morphy
+# The Electron that npm installed, rather than downloading it again
+electronDist: ../node_modules/electron/dist
+directories:
+  output: dist
+  buildResources: resources
+files:
+  - src/**
+  - package.json
+extraResources:
+  - from: build/jre
+    to: jre
+  - from: build/morphy-server.jar
+    to: morphy-server.jar
+fileAssociations:
+  - ext: 2cbh
+    name: ChessBase Database
+    role: Editor
+  - ext: cbh
+    name: ChessBase Database (old format)
+    role: Editor
+  - ext: pgn
+    name: PGN File
+    role: Editor
+mac:
+  category: public.app-category.board-games
+  icon: resources/icon.png
+  target:
+    - target: dmg
+  # Ad-hoc signing, until there is a Developer ID (see docs/PACKAGING-PLAN.md)
+  identity: "-"
+  hardenedRuntime: false

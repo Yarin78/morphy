@@ -1,9 +1,9 @@
 /**
- * Types matching the morphy-service REST API.
+ * Types matching the morphy-server REST API.
  *
  * The DTOs below (GameDto and everything it embeds) are a hand-written mirror of
- * morphy-service's JSON DTOs (se.yarin.morphy.model.*), no codegen - verified against the
- * actual Java records and Jackson's defaults, not the stale morphy-service/GAME_DTO_USAGE.md
+ * morphy-server's JSON DTOs (se.yarin.morphy.model.*), no codegen - verified against the
+ * actual Java records and Jackson's defaults, not the stale morphy-server/GAME_DTO_USAGE.md
  * doc (which shows a fictitious /api/v1/... path and a "WIN_WHITE" result value that doesn't
  * match the real enum):
  *   - `result` serializes as the Java enum constant name (e.g. "WHITE_WINS"), not a PGN symbol.
@@ -13,13 +13,24 @@
  */
 
 import type { AnnotationDto } from 'game-view';
+import type { ApiError } from './client';
+import type { Server } from './servers';
 
 export interface DatabaseResponse {
+  /** Its ref: its server's id and its id there, e.g. 'local/my-games' (see servers.ts) */
   id: string;
+  /** The server it's on */
+  serverId: string;
+  serverName: string;
   displayName: string;
   path: string;
   /** A read-only database can be searched, but games can't be saved to it */
   readOnly: boolean;
+  /**
+   * Where the server has it from: its configuration (the user's databases), or a file opened by
+   * its path, whose id follows from the path
+   */
+  source: 'config' | 'file';
 }
 
 /**
@@ -27,6 +38,7 @@ export interface DatabaseResponse {
  * filter) by the positions they reached, to search a board's position in.
  */
 export interface PositionIndexResponse {
+  /** Its ref: its server's id and its id there */
   id: string;
   /** A short name, as its pill shows it */
   name: string;
@@ -43,8 +55,21 @@ export interface PositionIndexResponse {
   builtAt?: string;
 }
 
-export interface DatabaseListResponse {
+/** The databases of one server */
+export interface ServerDatabases {
+  server: Server;
   databases: DatabaseResponse[];
+  /** Whether the server opens database files by their path (one on the user's own machine) */
+  canOpenFiles: boolean;
+  /** Why its databases couldn't be fetched, if they couldn't */
+  error: ApiError | null;
+}
+
+/** The databases of every server */
+export interface DatabaseList {
+  /** All of them, in the order of the servers */
+  databases: DatabaseResponse[];
+  servers: ServerDatabases[];
 }
 
 export interface SortFieldOption {

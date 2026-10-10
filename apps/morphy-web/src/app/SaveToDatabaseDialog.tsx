@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { legacyRef } from '../api/servers';
 import type { DatabaseResponse } from '../api/types';
 
 // The database picked last, picked again by default
@@ -6,7 +7,8 @@ const LAST_PICKED_KEY = 'morphy-save-database';
 
 function lastPicked(): string | null {
   try {
-    return localStorage.getItem(LAST_PICKED_KEY);
+    const picked = localStorage.getItem(LAST_PICKED_KEY);
+    return picked && legacyRef(picked);
   } catch {
     return null;
   }
@@ -40,6 +42,8 @@ export function SaveToDatabaseDialog({
   onCancel: () => void;
 }) {
   const writable = databases?.filter((db) => !db.readOnly) ?? null;
+  // With databases of several servers, each says which it's on
+  const severalServers = new Set(writable?.map((db) => db.serverId)).size > 1;
   const [picked, setPicked] = useState<string | null>(null);
   const [lastOne] = useState(lastPicked);
   // The one picked, else the game's own, else the one picked last time, else the first: the
@@ -89,7 +93,10 @@ export function SaveToDatabaseDialog({
                   {db.displayName}
                   {db.id === currentDatabaseId && <span className="database-picker-current">this game's database</span>}
                 </span>
-                <span className="database-picker-path">{db.path}</span>
+                <span className="database-picker-path">
+                  {severalServers && `${db.serverName} · `}
+                  {db.path}
+                </span>
               </li>
             ))}
           </ul>

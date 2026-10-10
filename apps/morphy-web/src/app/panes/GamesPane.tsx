@@ -1,6 +1,7 @@
 import { type PointerEvent, type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TbLayoutColumns, TbLayoutRows } from 'react-icons/tb';
 import { buildPositionIndex, fetchPositionIndex, fetchPositionIndexes, updatePositionIndex } from '../../api/client';
+import { legacyRef, useServers } from '../../api/servers';
 import type { PositionIndexResponse, PositionIndexState } from '../../api/types';
 import { usePositionSearch } from '../../search/usePositionSearch';
 import { useBoardView } from '../boardStore';
@@ -315,14 +316,20 @@ export function GamesPane() {
   const fen = useMemo(() => game.fen(), [game, version]);
 
   const [indexes, setIndexes] = useState<PositionIndexResponse[] | { error: string } | null>(null);
+  // Those of every server, again when servers are added or removed
+  const servers = useServers();
   const reload = useCallback(() => {
     fetchPositionIndexes()
       .then(setIndexes)
       .catch((err: unknown) => setIndexes({ error: err instanceof Error ? err.message : String(err) }));
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- servers is what makes it fetch again
+  }, [servers]);
   useEffect(reload, [reload]);
 
-  const [picked, setPicked] = useState(() => load(INDEX_KEY));
+  const [picked, setPicked] = useState(() => {
+    const id = load(INDEX_KEY);
+    return id && legacyRef(id);
+  });
   const pick = (id: string) => {
     setPicked(id);
     save(INDEX_KEY, id);

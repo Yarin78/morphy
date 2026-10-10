@@ -1,0 +1,19 @@
+{
+  "name": "morphy-desktop",
+  "productName": "Morphy",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Morphy as a desktop app: the web app and the server, running on your machine",
+  "type": "module",
+  "main": "src/main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "MORPHY_SMOKE_TEST=1 electron .",
+    "prepare-resources": "node scripts/prepare-resources.mjs",
+    "dist": "node scripts/prepare-resources.mjs && electron-builder --mac --publish never"
+  },
+  "devDependencies": {
+    "electron": "44.4.5",
+    "electron-builder": "26.15.3"
+  }
+}

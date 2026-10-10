@@ -1,11 +1,11 @@
 # Morphy Web
 
 A multi-page Vite app: the main Morphy app plus two test pages that exercise
-the morphy-service API and the `game-view` package in isolation.
+the morphy-server API and the `game-view` package in isolation.
 
 ## Prerequisites
 
-- morphy-service running on `http://localhost:8080`
+- morphy-server running on `http://localhost:8080`
 - Node.js 18+
 
 ## Run
@@ -19,7 +19,20 @@ npm run dev
 ```
 
 The app runs on `http://localhost:5173` and proxies `/api` requests to the
-morphy-service.
+morphy-server; `MORPHY_API=http://localhost:8090 npm run dev` proxies them to
+another.
+
+## Servers
+
+The app can show the databases of several servers (`src/api/servers.ts`): the
+one it came from (its origin, which `GET /api/server` names), and those added in
+Settings → Servers, kept in localStorage. A database or position index is named
+by its server's id and its own (a "ref"): `local/my-games`, `morphy/bigbase`.
+The API client (`src/api/client.ts`) sends each call to the server of the ref
+it's about, and qualifies every id in the answers, so the rest of the app only
+sees refs. State kept before there were several servers has plain ids, which
+`legacyRef` takes as the origin's. An added server must allow the app's origin
+(`app.cors.allowed-origins`), and a local one wants its access token.
 
 ## Chess engine
 
@@ -103,7 +116,7 @@ of them: id, date, year and ratings. Scores count the games with a result.
 
 ## Filter Query Language
 
-Examples (from morphy-service docs):
+Examples (from morphy-server docs):
 
 - `result:1-0` — White wins
 - `rating:2600..2800,mode=any` — Either player 2600–2800

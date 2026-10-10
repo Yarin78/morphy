@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { legacyRef } from '../../api/servers';
 
 export interface DbGameParams {
   databaseId: string | null;
@@ -17,7 +18,8 @@ function readParams(): DbGameParams {
     return { databaseId: null, gameId: null };
   }
 
-  return { databaseId, gameId: Number.isFinite(gameId) ? gameId : null };
+  // A plain id is the origin server's database
+  return { databaseId: databaseId && legacyRef(databaseId), gameId: Number.isFinite(gameId) ? gameId : null };
 }
 
 /**

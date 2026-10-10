@@ -10,6 +10,7 @@ import { UnsavedChangesDialog } from './UnsavedChangesDialog';
 import { getUnsaved } from './unsavedStore';
 import { closeDocuments } from './closeDocuments';
 import { adjacentDocument } from './documents';
+import { useDesktopOpenFiles } from './desktop';
 import { useDocuments } from './documentsStore';
 import { Navigator, type NavigatorState } from './Navigator';
 import './app.css';
@@ -29,6 +30,7 @@ function loadNavigator(): NavigatorState {
 function Workspace() {
   const { state, dispatch } = useDocuments();
   const [navigator, setNavigator] = useState(loadNavigator);
+  useDesktopOpenFiles();
 
   // A document's grid is created when it's first shown, and then kept while it's open
   const [mounted, setMounted] = useState(() => new Set([state.activeId]));

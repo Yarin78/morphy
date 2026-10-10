@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { forgetEntityIds, GameTree } from 'game-view';
 import type { ChessGame, GameInfoServices } from 'game-view';
 import { ApiError, createGame, fetchDatabases, fetchGame, replaceGame } from '../api/client';
+import { useServers } from '../api/servers';
 import type { DatabaseResponse, GameDto } from '../api/types';
 import { gameDtoToChessGame, gameToGamePatch } from './gameDtoAdapter';
 import { databaseFormat, gameInfoServices, saveFideIds } from './gameServices';
@@ -106,12 +107,14 @@ export function useGameDocument(
     [databaseId, format]
   );
 
-  // Load the database list once, both for the format and to catch an unknown db.
+  // Load the database list, both for the format and to catch an unknown db; again when servers
+  // are added or removed
+  const servers = useServers();
   useEffect(() => {
     fetchDatabases()
       .then((res) => setDatabases(res.databases))
       .catch((err) => console.error('Failed to load databases:', err));
-  }, []);
+  }, [servers]);
 
   // The purely synchronous cases don't need a fetch at all, so they're computed straight from
   // props/state rather than mirrored into state via an effect.

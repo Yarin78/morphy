@@ -12,7 +12,7 @@ export function HomePane() {
       <p className="pane-lead">Browse, search and edit chess databases.</p>
       <p>
         Morphy reads and writes ChessBase databases, both the classic format (<code>.cbh</code>) and the newer one
-        (<code>.2cbh</code>), as well as plain PGN files. The databases it serves are configured in morphy-service.
+        (<code>.2cbh</code>), as well as plain PGN files. The databases it serves are configured in morphy-server.
       </p>
       <h2>Getting started</h2>
       <ul>

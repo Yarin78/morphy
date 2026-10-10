@@ -68,10 +68,16 @@ export default defineConfig({
   server: {
     headers: CROSS_ORIGIN_ISOLATION,
     proxy: {
+      // The server the app came from; MORPHY_API points it at another than the default one
       '/api': {
-        target: 'http://localhost:8080',
+        target: process.env.MORPHY_API ?? 'http://localhost:8080',
         changeOrigin: true,
       },
+      // Signing in to a server that wants it (the public profile): Google sends the browser back
+      // to the server itself, which then sends it here, to the web app (app.auth.web-app-url)
+      '/oauth2': { target: process.env.MORPHY_API ?? 'http://localhost:8080', changeOrigin: true },
+      '/login': { target: process.env.MORPHY_API ?? 'http://localhost:8080', changeOrigin: true },
+      '/auth': { target: process.env.MORPHY_API ?? 'http://localhost:8080', changeOrigin: true },
     },
   },
   preview: {

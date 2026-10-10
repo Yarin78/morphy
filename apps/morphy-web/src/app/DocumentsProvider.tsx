@@ -3,6 +3,7 @@ import type { SerializedDockview } from 'dockview-react';
 import { documentsReducer, type DocumentsState, INITIAL_STATE, isDocumentsState, knownDocuments } from './documents';
 import { DocumentsContext, type DocumentsStore } from './documentsStore';
 import { deleteDraftsExcept } from './drafts';
+import { legacyRef } from '../api/servers';
 
 // The open documents, the active one and each one's grid layout are kept in localStorage, so
 // a reload brings them back
@@ -19,11 +20,24 @@ function loadSaved(): Saved | null {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Saved | null;
     return saved?.version === VERSION && isDocumentsState(saved.state)
-      ? { ...saved, state: knownDocuments(saved.state) }
+      ? { ...saved, state: withRefs(knownDocuments(saved.state)) }
       : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * The documents, with their databases named by refs: those kept before there were several servers
+ * have plain ids, of the origin's databases.
+ */
+function withRefs(state: DocumentsState): DocumentsState {
+  return {
+    ...state,
+    documents: state.documents.map((d) =>
+      'databaseId' in d && typeof d.databaseId === 'string' ? { ...d, databaseId: legacyRef(d.databaseId) } : d
+    ),
+  };
 }
 
 export function DocumentsProvider({ children }: { children: ReactNode }) {

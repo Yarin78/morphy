@@ -6,7 +6,7 @@ This directory contains sample ChessBase databases used for development and test
 
 The **World Chess Championships** database contains historical games from World Championship matches (approximately 500 games). This database is used:
 
-- By the morphy-service for local development and testing
+- By the morphy-server for local development and testing
 - As a real database you can interact with when running the service locally
 
 ### Important Notes
@@ -55,7 +55,7 @@ they were made on.
 
 ## Configuration
 
-The `databases.json` file maps database IDs to their file paths. The morphy-service loads this configuration on startup (configured in `application.properties`).
+The `databases.json` file maps database IDs to their file paths. The morphy-server loads this configuration on startup (configured in `application.properties`).
 
 Example:
 ```json

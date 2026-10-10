@@ -37,7 +37,7 @@ import type {
   TournamentDto,
 } from '../api/types';
 
-// Bridges morphy-service's GameDto (flattened header fields, plus moves and their
+// Bridges morphy-server's GameDto (flattened header fields, plus moves and their
 // annotations) and GameView's game: PGN tags, which the Edit Game Info dialog reads
 // and writes, next to the moves and annotations, which are passed on as they are.
 
