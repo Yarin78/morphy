@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { addServer, removeServer, type Server, signOut, useServers } from '../api/servers';
+import { addServer, connectLocalApp, LOCAL_APP_URL, removeServer, type Server, signOut, useServers } from '../api/servers';
 
 /** Who the app is signed in to a server as, as far as it knows. */
 function account(server: Server): string | null {
@@ -18,6 +18,14 @@ export function ServersSettings() {
   const [token, setToken] = useState('');
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [connectError, setConnectError] = useState<string | null>(null);
+  // The Morphy app on this computer, unless this is it, or it's been added already
+  const canConnectLocal = !servers.some((s) => (s.origin ? s.id === 'local' : s.url === LOCAL_APP_URL));
+
+  const connect = () => {
+    setConnectError(null);
+    connectLocalApp().catch((err: unknown) => setConnectError(err instanceof Error ? err.message : String(err)));
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -61,6 +69,18 @@ export function ServersSettings() {
           </li>
         ))}
       </ul>
+      {canConnectLocal && (
+        <div className="server-connect">
+          <h3>The Morphy app on this computer</h3>
+          <p className="settings-note">
+            With the Morphy app running on this computer, the databases on it can be used here too.
+          </p>
+          <button type="button" onClick={connect}>
+            Connect
+          </button>
+          {connectError && <p className="pane-error">{connectError}</p>}
+        </div>
+      )}
       <form className="server-add" onSubmit={submit}>
         <h3>Add a server</h3>
         <input

@@ -248,7 +248,7 @@ the machine and the site. What they do:
   block lets certbot answer its challenge. nginx runs as the user, so the private key must be readable by its group.
 - The Google OAuth client has the site's `/login/oauth2/code/google` as a redirect URI.
 
-### Phase 6: Companion
+### Phase 6: Companion (done)
 
 - The same jar and jlinked JRE as the desktop app, packaged with `jpackage` as a background app (macOS: a login item
   with a menu-bar icon, using a small `SystemTray` with Open / Quit, or no UI at first).
@@ -258,6 +258,16 @@ the machine and the site. What they do:
   also serve the UI itself, which is the same as the desktop app minus Electron.
 - Test early in each browser: Chrome's Local Network Access permission prompt, Firefox, and Safari's mixed-content
   rules for an https page calling `http://127.0.0.1`.
+
+As built, differently from the above:
+
+- The desktop app is the companion, rather than a second app: its server already runs on 47470. Closing its window
+  leaves it in the menu bar, its server running; it can open at login, without a window. The menu bar icon lists the
+  paired sites, to unpair them.
+- Pairing starts from the site, not the companion: Settings → Servers → Connect checks that the app runs (any page may
+  call `/api/health`), then sends the browser to the app's `/pair` page, which asks the user, and sends it back with
+  the token in the fragment, as the public server hands out its tokens. The site is then a paired site, which the
+  server lets call its API (CORS); no site is built into the app.
 
 ### Phase 7: Desktop and companion connect to remotes
 

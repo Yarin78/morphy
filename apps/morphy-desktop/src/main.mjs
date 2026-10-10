@@ -2,12 +2,17 @@
 // (see server.mjs). The window gets a few native things through the preload script: a file dialog
 // to open a database file with, and the database files opened from the File menu, from Finder or
 // dropped on the Dock icon.
+//
+// Closing the window leaves the app in the menu bar (see tray.mjs), with its server running: the
+// companion of the sites paired with it, whose web app shows the databases on this machine too.
+// Opened at login, it starts there, without a window.
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildMenu } from './menu.mjs';
 import { ensureServer, stopServer } from './server.mjs';
+import { createTray } from './tray.mjs';
 
 // The server's home: the user's databases and their configuration, the same one the companion
 // uses (MORPHY_HOME sets another, for trying things out). Electron's own files (the web app's
@@ -35,12 +40,22 @@ if (!firstInstance) {
   app.quit();
 }
 
-app.on('second-instance', () => {
+app.on('second-instance', () => openWindow());
+
+// The Dock icon clicked, with the window closed
+app.on('activate', () => openWindow());
+
+/** Shows the window, making it again if it was closed. */
+function openWindow() {
   if (mainWindow) {
     if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
     mainWindow.focus();
+    return;
   }
-});
+  createWindow();
+  if (server) mainWindow.loadURL(server.url);
+}
 
 // macOS: a database file opened from Finder, the Dock or Open Recent. It can come before the app
 // is ready, when it's what launched the app.
@@ -57,6 +72,7 @@ function openDatabasePath(path) {
     mainWindow.show();
   } else {
     pendingPaths.push(path);
+    if (app.isReady()) openWindow();
   }
 }
 
@@ -91,6 +107,8 @@ const STARTING_PAGE =
 Starting Morphy…</body>`);
 
 function createWindow() {
+  app.dock?.show();
+  closingWindow = false;
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -124,7 +142,7 @@ function createWindow() {
   // browser asks the user about, but Electron just doesn't leave: the app wouldn't quit. So the
   // app asks instead. The changes are kept as drafts, and come back with their boards.
   mainWindow.webContents.on('will-prevent-unload', (event) => {
-    const leaving = quitting ? 'Quit' : 'Reload';
+    const leaving = quitting ? 'Quit' : closingWindow ? 'Close' : 'Reload';
     const choice = dialog.showMessageBoxSync(mainWindow, {
       type: 'warning',
       buttons: [leaving, 'Cancel'],
@@ -137,8 +155,10 @@ function createWindow() {
       event.preventDefault(); // leave anyway
     } else {
       quitting = false;
+      closingWindow = false;
     }
   });
+  mainWindow.on('close', () => (closingWindow = true));
   // A reload starts the web app over; it says again when it listens for files to open
   mainWindow.webContents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
     if (isMainFrame && !isSameDocument) rendererReady = false;
@@ -146,6 +166,8 @@ function createWindow() {
   mainWindow.on('closed', () => {
     mainWindow = null;
     rendererReady = false;
+    // Only in the menu bar from now on, until the window is opened again
+    if (!quitting) app.dock?.hide();
   });
 
   mainWindow.loadURL(STARTING_PAGE);
@@ -179,7 +201,14 @@ app.whenReady().then(async () => {
       },
     })
   );
-  createWindow();
+  createTray({ openWindow, serverUrl: () => server?.url ?? null });
+  // Opened at login, the app starts in the menu bar, as the companion of the sites paired with it
+  const background = app.getLoginItemSettings().wasOpenedAtLogin || process.argv.includes('--background');
+  if (background && !smokeTest) {
+    app.dock?.hide();
+  } else {
+    createWindow();
+  }
   try {
     server = await ensureServer({ home, packaged: app.isPackaged });
   } catch (e) {
@@ -198,11 +227,14 @@ app.whenReady().then(async () => {
   }
 });
 
-// Whether the app is quitting, rather than the page reloading, when the web app asks to stay
+// Whether the app is quitting, or the window closing, rather than the page reloading, when the web
+// app asks to stay
 let quitting = false;
+let closingWindow = false;
 app.on('before-quit', () => (quitting = true));
 
-app.on('window-all-closed', () => app.quit());
+// The window closed, the app stays in the menu bar, its server running
+app.on('window-all-closed', () => {});
 
 // The server the app started is stopped with it, letting it close its databases first
 let stopping = false;

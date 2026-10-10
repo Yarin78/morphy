@@ -31,7 +31,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  *   <li>The Host header must name the server itself (127.0.0.1, localhost or [::1], on its port).
  *       A web page can't then reach it through a domain of its own that resolves to 127.0.0.1 (DNS
  *       rebinding).
- *   <li>Every request but the health check and CORS preflights must carry the access token ({@link
+ *   <li>Every request but the health check, the pairing page and CORS preflights must carry the
+ *       access token ({@link
  *       LocalAccess}): as a bearer token, as the cookie this filter sets, or once as the {@code
  *       token} parameter of a page's URL. The page is then redirected to itself without it, with
  *       the cookie set, so the token doesn't stay in the address bar and the page's own requests
@@ -46,6 +47,8 @@ public class LocalAccessFilter extends OncePerRequestFilter {
 
   static final String TOKEN_PARAMETER = "token";
   static final String HEALTH_PATH = "/api/health";
+  // Pairing a site's web app with the server, where the user decides (PairingController)
+  static final String PAIR_PATH = "/pair";
 
   private final LocalAccess access;
 
@@ -74,7 +77,9 @@ public class LocalAccessFilter extends OncePerRequestFilter {
       response.sendError(HttpServletResponse.SC_FORBIDDEN, "Unknown host");
       return;
     }
-    if ("OPTIONS".equals(request.getMethod()) || HEALTH_PATH.equals(request.getRequestURI())) {
+    if ("OPTIONS".equals(request.getMethod())
+        || HEALTH_PATH.equals(request.getRequestURI())
+        || PAIR_PATH.equals(request.getRequestURI())) {
       chain.doFilter(request, response);
       return;
     }

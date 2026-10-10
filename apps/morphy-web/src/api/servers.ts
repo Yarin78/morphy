@@ -122,15 +122,16 @@ export async function initServers(): Promise<void> {
       .filter((s) => s.id !== origin.id)
       .map(addedServer),
   ];
-  takeHandedToken();
+  await takeHandedToken();
   listeners.forEach((l) => l());
 }
 
 /**
  * Takes the token a server handed back in the URL's fragment, after the user signed in to it
- * (see signIn), for the added server it names, and removes it from the URL.
+ * (see signIn) or paired the app with it (see connectLocalApp), and removes it from the URL. The
+ * server it names gets it; one not added yet (as when pairing) is added.
  */
-function takeHandedToken() {
+async function takeHandedToken() {
   const fragment = new URLSearchParams(window.location.hash.slice(1));
   const token = fragment.get('morphy-token');
   const from = fragment.get('morphy-server');
@@ -139,7 +140,33 @@ function takeHandedToken() {
   const url = normalizeServerUrl(from);
   if (servers.some((s) => s.url === url)) {
     setServers(servers.map((s) => (s.url === url ? { ...s, token } : s)));
+    return;
   }
+  try {
+    await addServer(url, token);
+  } catch (err) {
+    console.error(`Adding the server ${url} failed:`, err);
+  }
+}
+
+/** Where the Morphy app on the user's machine (the desktop app) has its server */
+export const LOCAL_APP_URL = 'http://127.0.0.1:47470';
+
+/**
+ * Connects the app to the Morphy app on the user's machine, so that it shows the databases there
+ * too: if it's running, the page goes to its pairing page, where the user lets this site use it,
+ * and comes back with its access token (see takeHandedToken). Fails if it isn't running.
+ */
+export async function connectLocalApp(): Promise<void> {
+  try {
+    const res = await fetch(`${LOCAL_APP_URL}/api/health`);
+    if (!res.ok) throw new Error(`answered ${res.status}`);
+  } catch {
+    throw new Error('The Morphy app isn\'t running on this computer. Start it, then try again.');
+  }
+  const back = window.location.origin + window.location.pathname;
+  const params = new URLSearchParams({ origin: window.location.origin, return: back });
+  window.location.href = `${LOCAL_APP_URL}/pair?${params}`;
 }
 
 /**

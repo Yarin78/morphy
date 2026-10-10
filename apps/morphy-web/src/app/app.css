@@ -1672,6 +1672,19 @@ html {
   white-space: nowrap;
 }
 
+.server-connect {
+  margin-bottom: 18px;
+}
+
+.server-connect h3 {
+  font-size: 13px;
+  margin: 0 0 4px;
+}
+
+.server-connect .settings-note {
+  margin: 0 0 8px;
+}
+
 .server-add {
   display: flex;
   flex-wrap: wrap;

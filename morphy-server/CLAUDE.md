@@ -32,6 +32,7 @@ The server on the user's own machine, which the desktop app runs and the web app
 - **Listens** on 127.0.0.1, port 47470 by default; `--server.port=0` takes any free port, which `run/server.json` tells
 - **Access token** (`LocalAccess`, `LocalAccessFilter`): `app.local.token` if given, otherwise the home's `access-token`. Every request but `/api/health` and CORS preflights needs it: as `Authorization: Bearer`, or as the cookie `morphy_token_<port>`, which a page's URL with `?token=` sets (redirecting to itself without it). The Host header must be 127.0.0.1, localhost or [::1] on the server's port (against DNS rebinding). The server logs the URL to open it at
 - **Opened files**: `POST /api/databases/open` opens database files by their path (`app.databases.open-files`)
+- **Pairing** (`PairingController`, `PairedSites`): a site's web app sends the browser to `GET /pair?origin=&return=`, a page (the only one without the token, and not frameable) asking the user whether the site may use the server; allowed, the site is remembered in the home's `paired-sites.json`, its pages may call the API (CORS), and the browser goes back with the token in the URL's fragment (`#morphy-token=…&morphy-server=…`). `GET`/`DELETE /api/paired-sites` lists and unpairs them. The origin must be https (or http on the machine), and the page to go back to on it
 - **Web app**: a jar built with the `with-ui` Maven profile (`mvn package -pl morphy-server -am -Pwith-ui`, after `npm install` in `apps/`) serves the web app from `static/`
 
 ### The `public` profile (`--spring.profiles.active=public`)
@@ -44,7 +45,7 @@ The public server, `application-public.properties` and `se.yarin.morphy.server.a
 
 Every other profile lets every request through Spring Security (`SecurityConfig.openServer`).
 
-Every response is cross-origin isolated (`CrossOriginIsolationFilter`), as the web app's multi-threaded engine needs. `app.cors.allowed-origins` lists the sites whose pages may call the API (`WebConfig`).
+Every response is cross-origin isolated (`CrossOriginIsolationFilter`), as the web app's multi-threaded engine needs. The sites whose pages may call the API are those of `app.cors.allowed-origins` and the paired ones (`WebConfig`, applied by Spring Security, private network preflights included); any page may call `/api/health`.
 
 ## Architecture
 

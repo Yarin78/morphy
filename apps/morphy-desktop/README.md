@@ -4,6 +4,10 @@ Morphy as a macOS app: an Electron window showing the web app (`morphy-web`), se
 `morphy-server` in its `local` profile, running on the user's machine with a Java runtime bundled
 in the app. No login, no network: the databases are the user's own.
 
+It's also the companion of the public site: closing its window leaves it in the menu bar, with its
+server running, and a site's web app paired with it (Settings → Servers → Connect) shows the
+databases on this machine too.
+
 ## Running and building
 
 From `apps/` once: `npm install`. Then, in this directory:
@@ -36,7 +40,10 @@ notarized (see `docs/PACKAGING-PLAN.md`).
   it quits; one it found running is left running.
 - `src/main.mjs` — the window, single instance, links to other sites opened in the browser, and the
   database files to open (File → Open, Open Recent, Finder, the Dock), passed on to the web app.
-  Electron's own files go in the home's `Desktop` folder.
+  Electron's own files go in the home's `Desktop` folder. Closing the window keeps the app running
+  in the menu bar (and out of the Dock); opened at login (or with `--background`), it starts there.
+- `src/tray.mjs` — the menu bar icon (`src/icons/trayTemplate.png`, a pawn): Open Morphy, the
+  paired sites (to unpair them, through the server's `/api/paired-sites`), Open at Login, Quit.
 - `src/preload.cjs` — `window.morphyDesktop` for the web app (see `morphy-web/src/app/desktop.ts`):
   `chooseDatabaseFile()` and `onOpenDatabasePath(callback)`. IPC is only answered for pages of the
   server's origin.
